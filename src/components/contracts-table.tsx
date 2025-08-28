@@ -34,10 +34,18 @@ const statusColors: Record<ContractStatus, string> = {
   Pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
 };
 
+const contractStatusTranslations: Record<ContractStatus, string> = {
+  Active: 'Ativo',
+  Expired: 'Expirado',
+  Terminated: 'Encerrado',
+  Pending: 'Pendente',
+};
+
+
 const columns: ColumnDef<Contract>[] = [
   {
     accessorKey: 'title',
-    header: 'Contract',
+    header: 'Contrato',
     cell: ({ row }) => {
       const contract = row.original;
       return (
@@ -59,23 +67,23 @@ const columns: ColumnDef<Contract>[] = [
     header: 'Status',
     cell: ({ row }) => (
       <Badge variant="outline" className={cn(statusColors[row.getValue('status')])}>
-        {row.getValue('status')}
+        {contractStatusTranslations[row.getValue('status') as ContractStatus]}
       </Badge>
     ),
   },
   {
     accessorKey: 'endDate',
-    header: 'End Date',
+    header: 'Data de Fim',
     cell: ({ row }) => new Date(row.getValue('endDate')).toLocaleDateString(),
   },
   {
     accessorKey: 'value',
-    header: () => <div className="text-right">Value</div>,
+    header: () => <div className="text-right">Valor</div>,
     cell: ({ row }) => {
       const amount = parseFloat(row.getValue('value'));
-      const formatted = new Intl.NumberFormat('en-US', {
+      const formatted = new Intl.NumberFormat('pt-BR', {
         style: 'currency',
-        currency: 'USD',
+        currency: 'BRL',
       }).format(amount);
       return <div className="text-right font-medium">{formatted}</div>;
     },
@@ -141,7 +149,7 @@ export function ContractsTable({ contracts, showViewAll = false }: ContractsTabl
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center">
-                No results.
+                Nenhum resultado.
               </TableCell>
             </TableRow>
           )}
@@ -150,7 +158,7 @@ export function ContractsTable({ contracts, showViewAll = false }: ContractsTabl
        {showViewAll && (
          <div className="mt-4 flex items-center justify-end">
             <Button variant="outline" asChild>
-                <Link href="/contracts">View All Contracts</Link>
+                <Link href="/contracts">Ver Todos os Contratos</Link>
             </Button>
          </div>
        )}

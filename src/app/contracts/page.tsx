@@ -7,9 +7,9 @@ export default function ContractsPage() {
     <div className="container mx-auto py-10">
       <Card>
         <CardHeader>
-          <CardTitle>All Contracts</CardTitle>
+          <CardTitle>Todos os Contratos</CardTitle>
           <CardDescription>
-            Manage all your contracts in one place.
+            Gerencie todos os seus contratos em um só lugar.
           </CardDescription>
         </CardHeader>
         <CardContent>

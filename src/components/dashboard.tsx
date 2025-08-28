@@ -43,7 +43,7 @@ export default function Dashboard() {
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
         </div>
         {/* You can add skeleton loaders here for a better UX */}
-        <div>Loading dashboard...</div>
+        <div>Carregando dashboard...</div>
       </div>
     );
   }
@@ -57,56 +57,56 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Total Contract Value
+              Valor Total dos Contratos
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${stats.totalValue.toLocaleString('en-US')}
+              {stats.totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </div>
             <p className="text-xs text-muted-foreground">
-              Across all active contracts
+              Em todos os contratos ativos
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Active Contracts
+              Contratos Ativos
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{stats.activeContracts}</div>
             <p className="text-xs text-muted-foreground">
-              Currently managed contracts
+              Contratos gerenciados atualmente
             </p>
           </CardContent>
         </Card>
          <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Expiring Soon</CardTitle>
+            <CardTitle className="text-sm font-medium">Expirando em Breve</CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{stats.expiringSoonCount}</div>
             <p className="text-xs text-muted-foreground">
-              Contracts ending in next 30 days
+              Contratos terminando nos próximos 30 dias
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Recent Activity
+              Atividade Recente
             </CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+573</div>
             <p className="text-xs text-muted-foreground">
-              Measurements logged this month
+              Medições registradas este mês
             </p>
           </CardContent>
         </Card>
@@ -114,7 +114,7 @@ export default function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle>Overview</CardTitle>
+            <CardTitle>Visão Geral</CardTitle>
           </CardHeader>
           <CardContent className="pl-2">
             <OverviewChart />
@@ -122,9 +122,9 @@ export default function Dashboard() {
         </Card>
         <Card className="col-span-4 md:col-span-3">
           <CardHeader>
-            <CardTitle>Recent Contracts</CardTitle>
+            <CardTitle>Contratos Recentes</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Showing the 5 most recently started contracts.
+              Mostrando os 5 contratos iniciados mais recentemente.
             </p>
           </CardHeader>
           <CardContent>

@@ -47,9 +47,15 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 const statusIcons = {
-  Paid: <CheckCircle className="h-4 w-4 text-green-500" />,
-  Pending: <Clock className="h-4 w-4 text-yellow-500" />,
-  Overdue: <AlertCircle className="h-4 w-4 text-red-500" />,
+  Pago: <CheckCircle className="h-4 w-4 text-green-500" />,
+  Pendente: <Clock className="h-4 w-4 text-yellow-500" />,
+  Vencida: <AlertCircle className="h-4 w-4 text-red-500" />,
+};
+
+const invoiceStatusTranslations: Record<InvoiceStatus, string> = {
+  Paid: 'Pago',
+  Pending: 'Pendente',
+  Overdue: 'Vencida',
 };
 
 export default function ContractDetails({ contract }: { contract: Contract }) {
@@ -71,8 +77,8 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
     setMeasurements([newMeasurement, ...measurements]);
     setDialogOpen(false);
     toast({
-      title: 'Measurement Added',
-      description: `New measurement for "${newMeasurement.indicator}" has been saved.`,
+      title: 'Medição Adicionada',
+      description: `Nova medição para "${newMeasurement.indicator}" foi salva.`,
     });
   };
 
@@ -85,8 +91,8 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
     };
     setInvoices([newInvoice, ...invoices]);
      toast({
-      title: 'Invoice Generated',
-      description: `Invoice ${newInvoice.id} for $${newInvoice.amount.toFixed(2)} created.`,
+      title: 'Fatura Gerada',
+      description: `Fatura ${newInvoice.id} de R$${newInvoice.amount.toFixed(2)} criada.`,
     });
   };
   
@@ -95,12 +101,12 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
   };
 
   const fillWithAI = (form: HTMLFormElement) => {
-    form.indicator.value = "User Engagement";
+    form.indicator.value = "Engajamento do Usuário";
     form.value.value = "4500";
-    form.notes.value = "AI scan detected a 15% increase in daily active users after the new feature launch. The primary engagement driver was the 'Project Collaboration' module.";
+    form.notes.value = "A varredura de IA detectou um aumento de 15% nos usuários ativos diários após o lançamento do novo recurso. O principal impulsionador do engajamento foi o módulo 'Colaboração de Projeto'.";
      toast({
-      title: 'AI Scan Complete',
-      description: 'The form has been pre-filled with AI-detected data.',
+      title: 'Varredura de IA Concluída',
+      description: 'O formulário foi pré-preenchido com dados detectados por IA.',
     });
   }
 
@@ -113,9 +119,9 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
       <CardContent>
         <Tabs defaultValue="details">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="details">Details</TabsTrigger>
-            <TabsTrigger value="measurements">Measurements</TabsTrigger>
-            <TabsTrigger value="invoices">Invoices</TabsTrigger>
+            <TabsTrigger value="details">Detalhes</TabsTrigger>
+            <TabsTrigger value="measurements">Medições</TabsTrigger>
+            <TabsTrigger value="invoices">Faturas</TabsTrigger>
           </TabsList>
 
           <TabsContent value="details" className="pt-6">
@@ -124,28 +130,28 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                     <div className="flex items-center gap-2">
                         <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div>
-                            <p className="text-muted-foreground">Start Date</p>
+                            <p className="text-muted-foreground">Data de Início</p>
                             <p className="font-medium">{new Date(contract.startDate).toLocaleDateString()}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">
                         <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div>
-                            <p className="text-muted-foreground">End Date</p>
+                            <p className="text-muted-foreground">Data de Fim</p>
                             <p className="font-medium">{new Date(contract.endDate).toLocaleDateString()}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">
                         <DollarSign className="h-5 w-5 text-muted-foreground" />
                         <div>
-                            <p className="text-muted-foreground">Contract Value</p>
-                            <p className="font-medium">${contract.value.toLocaleString()}</p>
+                            <p className="text-muted-foreground">Valor do Contrato</p>
+                            <p className="font-medium">R$ {contract.value.toLocaleString('pt-BR')}</p>
                         </div>
                     </div>
                 </div>
                  <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Terms & Conditions</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos & Condições</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
@@ -158,43 +164,43 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Measurements</CardTitle>
-                  <CardDescription>Track service performance and milestones.</CardDescription>
+                  <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Medições</CardTitle>
+                  <CardDescription>Acompanhe o desempenho do serviço e os marcos.</CardDescription>
                 </div>
                 <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
                   <DialogTrigger asChild>
                     <Button>
-                      <FilePlus className="mr-2 h-4 w-4" /> Add Measurement
+                      <FilePlus className="mr-2 h-4 w-4" /> Adicionar Medição
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>New Measurement</DialogTitle>
+                      <DialogTitle>Nova Medição</DialogTitle>
                       <DialogDescription>
-                        Record a new service measurement for this contract.
+                        Registre uma nova medição de serviço para este contrato.
                       </DialogDescription>
                     </DialogHeader>
                     <form id="measurement-form" onSubmit={handleAddMeasurement}>
                       <div className="space-y-4 py-4">
                         <Button type="button" variant="outline" className="w-full" onClick={(e) => fillWithAI(e.currentTarget.form!)}>
                           <Zap className="mr-2 h-4 w-4 text-yellow-500" />
-                          Scan & Fill with AI
+                          Escanear e Preencher com IA
                         </Button>
                         <div className="space-y-2">
-                          <Label htmlFor="indicator">Indicator</Label>
-                          <Input id="indicator" name="indicator" placeholder="e.g., Uptime, KPIs Met" required />
+                          <Label htmlFor="indicator">Indicador</Label>
+                          <Input id="indicator" name="indicator" placeholder="ex: Uptime, KPIs Atingidos" required />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="value">Value</Label>
-                          <Input id="value" name="value" type="number" placeholder="e.g., 99.9" required />
+                          <Label htmlFor="value">Valor</Label>
+                          <Input id="value" name="value" type="number" placeholder="ex: 99.9" required />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="notes">Notes</Label>
-                          <Textarea id="notes" name="notes" placeholder="Add any relevant details..." />
+                          <Label htmlFor="notes">Notas</Label>
+                          <Textarea id="notes" name="notes" placeholder="Adicione quaisquer detalhes relevantes..." />
                         </div>
                       </div>
                       <DialogFooter>
-                        <Button type="submit" form="measurement-form">Save Measurement</Button>
+                        <Button type="submit" form="measurement-form">Salvar Medição</Button>
                       </DialogFooter>
                     </form>
                   </DialogContent>
@@ -204,10 +210,10 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Indicator</TableHead>
-                      <TableHead>Value</TableHead>
-                      <TableHead>Notes</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Indicador</TableHead>
+                      <TableHead>Valor</TableHead>
+                      <TableHead>Notas</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -223,7 +229,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                     ) : (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                          No measurements recorded yet.
+                          Nenhuma medição registrada ainda.
                         </TableCell>
                       </TableRow>
                     )}
@@ -237,20 +243,20 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2"><DollarSign className="h-5 w-5" /> Invoices</CardTitle>
-                  <CardDescription>Manage billing and payments.</CardDescription>
+                  <CardTitle className="flex items-center gap-2"><DollarSign className="h-5 w-5" /> Faturas</CardTitle>
+                  <CardDescription>Gerencie cobranças e pagamentos.</CardDescription>
                 </div>
                 <Button onClick={handleGenerateInvoice}>
-                  <FilePlus className="mr-2 h-4 w-4" /> Generate Invoice
+                  <FilePlus className="mr-2 h-4 w-4" /> Gerar Fatura
                 </Button>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Invoice ID</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Amount</TableHead>
+                      <TableHead>ID da Fatura</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Valor</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -260,31 +266,31 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         <TableRow key={inv.id}>
                           <TableCell className="font-mono">{inv.id}</TableCell>
                           <TableCell>{new Date(inv.date).toLocaleDateString()}</TableCell>
-                          <TableCell>${inv.amount.toLocaleString()}</TableCell>
+                          <TableCell>R$ {inv.amount.toLocaleString('pt-BR')}</TableCell>
                           <TableCell>
                             <Select defaultValue={inv.status} onValueChange={(value: InvoiceStatus) => handleInvoiceStatusChange(inv.id, value)}>
                               <SelectTrigger className="w-[120px]">
                                 <SelectValue>
                                   <div className="flex items-center gap-2">
-                                    {statusIcons[inv.status]}
-                                    <span className="capitalize">{inv.status}</span>
+                                    {statusIcons[invoiceStatusTranslations[inv.status]]}
+                                    <span className="capitalize">{invoiceStatusTranslations[inv.status]}</span>
                                   </div>
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="Paid">
                                   <div className="flex items-center gap-2">
-                                    {statusIcons.Paid} Paid
+                                    {statusIcons.Pago} {invoiceStatusTranslations.Paid}
                                   </div>
                                 </SelectItem>
                                 <SelectItem value="Pending">
                                   <div className="flex items-center gap-2">
-                                    {statusIcons.Pending} Pending
+                                    {statusIcons.Pendente} {invoiceStatusTranslations.Pending}
                                   </div>
                                 </SelectItem>
                                 <SelectItem value="Overdue">
                                   <div className="flex items-center gap-2">
-                                    {statusIcons.Overdue} Overdue
+                                    {statusIcons.Vencida} {invoiceStatusTranslations.Overdue}
                                   </div>
                                 </SelectItem>
                               </SelectContent>
@@ -295,7 +301,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                     ) : (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                          No invoices generated yet.
+                          Nenhuma fatura gerada ainda.
                         </TableCell>
                       </TableRow>
                     )}

@@ -34,7 +34,7 @@ export default function Header() {
         <div className="flex flex-1 items-center justify-end space-x-2">
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
-            New Contract
+            Novo Contrato
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -48,9 +48,9 @@ export default function Header() {
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">User</p>
+                  <p className="text-sm font-medium leading-none">Usuário</p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    user@example.com
+                    usuario@exemplo.com
                   </p>
                 </div>
               </DropdownMenuLabel>
@@ -58,17 +58,17 @@ export default function Header() {
               <DropdownMenuGroup>
                 <DropdownMenuItem>
                   <User className="mr-2 h-4 w-4" />
-                  <span>Profile</span>
+                  <span>Perfil</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem>
                   <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
+                  <span>Configurações</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem>
                 <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
+                <span>Sair</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

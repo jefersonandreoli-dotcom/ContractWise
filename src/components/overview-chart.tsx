@@ -5,17 +5,17 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGri
 
 const generateChartData = () => [
   { name: 'Jan', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'Feb', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Fev', total: Math.floor(Math.random() * 5000) + 1000 },
   { name: 'Mar', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'Apr', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'May', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Abr', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Mai', total: Math.floor(Math.random() * 5000) + 1000 },
   { name: 'Jun', total: Math.floor(Math.random() * 5000) + 1000 },
   { name: 'Jul', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'Aug', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'Sep', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'Oct', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Ago', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Set', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Out', total: Math.floor(Math.random() * 5000) + 1000 },
   { name: 'Nov', total: Math.floor(Math.random() * 5000) + 1000 },
-  { name: 'Dec', total: Math.floor(Math.random() * 5000) + 1000 },
+  { name: 'Dez', total: Math.floor(Math.random() * 5000) + 1000 },
 ];
 
 export function OverviewChart() {
@@ -28,7 +28,7 @@ export function OverviewChart() {
   if (data.length === 0) {
     return (
        <div style={{ width: '100%', height: 350, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        Loading chart...
+        Carregando gráfico...
        </div>
     );
   }
@@ -49,7 +49,7 @@ export function OverviewChart() {
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `$${value / 1000}K`}
+          tickFormatter={(value) => `R$${value / 1000}K`}
         />
         <Tooltip
           cursor={{ fill: 'hsl(var(--accent) / 0.2)' }}
