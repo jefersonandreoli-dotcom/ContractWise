@@ -20,6 +20,7 @@ export interface Measurement {
   indicator: string;
   value: number;
   notes: string;
+  serviceOrderId: string;
 }
 
 export type InvoiceStatus = 'Paid' | 'Pending' | 'Overdue';
@@ -29,4 +30,15 @@ export interface Invoice {
   date: string;
   amount: number;
   status: InvoiceStatus;
+}
+
+export type ServiceOrderStatus = 'Aberta' | 'Em Andamento' | 'Concluída' | 'Cancelada';
+
+export interface ServiceOrder {
+  id: string;
+  title: string;
+  description: string;
+  contractId: string;
+  status: ServiceOrderStatus;
+  createdAt: string;
 }
