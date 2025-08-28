@@ -1,20 +1,21 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import {
   Calendar,
   FileText,
   DollarSign,
   BarChart,
   FilePlus,
-  Zap,
   CheckCircle,
   Clock,
   AlertCircle,
   ClipboardList,
   Package,
+  ArrowRight,
 } from 'lucide-react';
-import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus, ContractItem } from '@/lib/types';
+import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -69,13 +70,13 @@ const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
 
 export default function ContractDetails({ contract }: { contract: Contract }) {
   const { toast } = useToast();
+  // NOTE: In a real app, measurements, invoices, and service orders would be fetched and managed globally or via a proper state management library.
+  // Using local state here for simplicity in this prototype.
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
-  const [isMeasurementDialogOpen, setMeasurementDialogOpen] = useState(false);
   const [isServiceOrderDialogOpen, setServiceOrderDialogOpen] = useState(false);
-  const [selectedServiceOrder, setSelectedServiceOrder] = useState<ServiceOrder | null>(null);
-
+  
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
     contract.items.forEach(item => {
@@ -106,42 +107,6 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
     });
   };
 
-  const handleAddMeasurement = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedServiceOrder) return;
-    const formData = new FormData(event.currentTarget);
-    const contractItemId = formData.get('contractItemId') as string;
-    const measuredValue = parseFloat(formData.get('measuredValue') as string);
-    const notes = formData.get('notes') as string;
-
-    const balance = itemBalances.get(contractItemId) || 0;
-    if (measuredValue > balance) {
-      toast({
-        variant: 'destructive',
-        title: 'Valor Inválido',
-        description: `A medição (${measuredValue}) não pode ser maior que o saldo restante (${balance}).`,
-      });
-      return;
-    }
-    
-    const newMeasurement: Measurement = {
-      id: `M-${Date.now()}`,
-      serviceOrderId: selectedServiceOrder.id,
-      contractItemId,
-      date: new Date().toISOString().split('T')[0],
-      measuredValue,
-      notes,
-    };
-    setMeasurements([newMeasurement, ...measurements]);
-    setMeasurementDialogOpen(false);
-    setSelectedServiceOrder(null);
-    const contractItem = contract.items.find(i => i.id === contractItemId);
-    toast({
-      title: 'Medição Adicionada',
-      description: `Nova medição para "${contractItem?.name}" foi salva na OS "${selectedServiceOrder.title}".`,
-    });
-  };
-
   const handleGenerateInvoice = () => {
     const newInvoice: Invoice = {
       id: `INV-${Date.now()}`,
@@ -158,32 +123,6 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
   
   const handleInvoiceStatusChange = (invoiceId: string, newStatus: InvoiceStatus) => {
     setInvoices(invoices.map(inv => inv.id === invoiceId ? { ...inv, status: newStatus } : inv));
-  };
-
-  const fillWithAI = (form: HTMLFormElement) => {
-    if (contract.items.length > 0) {
-      const firstItemWithBalance = contract.items.find(i => (itemBalances.get(i.id) || 0) > 0);
-      if (firstItemWithBalance) {
-        form.contractItemId.value = firstItemWithBalance.id;
-        form.measuredValue.value = "1";
-        form.notes.value = "Análise de IA: O serviço foi executado conforme o esperado, consumindo uma unidade. O impacto no progresso geral do projeto é positivo.";
-         toast({
-          title: 'Varredura de IA Concluída',
-          description: 'O formulário foi pré-preenchido com dados detectados por IA.',
-        });
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'IA não pôde preencher',
-          description: 'Nenhum item de contrato com saldo disponível encontrado.',
-        });
-      }
-    }
-  }
-
-  const openMeasurementDialog = (serviceOrder: ServiceOrder) => {
-    setSelectedServiceOrder(serviceOrder);
-    setMeasurementDialogOpen(true);
   };
   
   const getItemName = (contractItemId: string) => {
@@ -202,7 +141,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
             <TabsTrigger value="details">Detalhes</TabsTrigger>
             <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
-            <TabsTrigger value="measurements">Medições</TabsTrigger>
+            <TabsTrigger value="all-measurements">Medições Gerais</TabsTrigger>
             <TabsTrigger value="invoices">Faturas</TabsTrigger>
           </TabsList>
 
@@ -248,7 +187,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5" /> Itens do Contrato</CardTitle>
-                <CardDescription>Itens e serviços quantificáveis incluídos no contrato.</CardDescription>
+                <CardDescription>Itens e serviços quantificáveis incluídos no contrato. Os saldos são atualizados por todas as medições.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Table>
@@ -285,7 +224,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Ordens de Serviço (OS)</CardTitle>
-                  <CardDescription>Gerencie as solicitações de serviço para este contrato.</CardDescription>
+                  <CardDescription>Gerencie as solicitações de serviço e suas medições para este contrato.</CardDescription>
                 </div>
                 <Dialog open={isServiceOrderDialogOpen} onOpenChange={setServiceOrderDialogOpen}>
                   <DialogTrigger asChild>
@@ -321,7 +260,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                       <TableHead>Título</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Data Criação</TableHead>
-                      <TableHead>Ações</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -331,9 +270,11 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                           <TableCell className="font-medium">{os.title}</TableCell>
                           <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
                           <TableCell>{new Date(os.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <Button variant="outline" size="sm" onClick={() => openMeasurementDialog(os)} disabled={contract.items.length === 0}>
-                              <FilePlus className="mr-2 h-4 w-4" /> Adicionar Medição
+                          <TableCell className="text-right">
+                             <Button asChild variant="outline" size="sm">
+                              <Link href={`/contracts/${contract.id}/os/${os.id}`}>
+                                Detalhes e Medições <ArrowRight className="ml-2 h-4 w-4" />
+                              </Link>
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -349,21 +290,21 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
             </Card>
           </TabsContent>
 
-          {/* Measurements Tab */}
-          <TabsContent value="measurements" className="pt-6">
+          {/* All Measurements Tab */}
+          <TabsContent value="all-measurements" className="pt-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Medições</CardTitle>
-                <CardDescription>Acompanhe o desempenho do serviço e os marcos de todas as Ordens de Serviço.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Todas as Medições</CardTitle>
+                <CardDescription>Acompanhe o histórico consolidado de todas as medições registradas para este contrato.</CardDescription>
               </CardHeader>
                <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>OS</TableHead>
+                      <TableHead>Ordem de Serviço</TableHead>
                       <TableHead>Data</TableHead>
                       <TableHead>Item Medido</TableHead>
-                      <TableHead>Valor Medido</TableHead>
+                      <TableHead className="text-right">Valor Medido</TableHead>
                       <TableHead>Notas</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -373,10 +314,10 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         const serviceOrder = serviceOrders.find(os => os.id === m.serviceOrderId);
                         return (
                           <TableRow key={m.id}>
-                            <TableCell className="font-mono text-xs">{serviceOrder?.title || m.serviceOrderId}</TableCell>
+                            <TableCell className="font-medium">{serviceOrder?.title || m.serviceOrderId}</TableCell>
                             <TableCell>{new Date(m.date).toLocaleDateString()}</TableCell>
                             <TableCell>{getItemName(m.contractItemId)}</TableCell>
-                            <TableCell>{m.measuredValue}</TableCell>
+                            <TableCell className="text-right">{m.measuredValue}</TableCell>
                             <TableCell>{m.notes}</TableCell>
                           </TableRow>
                         )
@@ -412,7 +353,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                     <TableRow>
                       <TableHead>ID da Fatura</TableHead>
                       <TableHead>Data</TableHead>
-                      <TableHead>Valor</TableHead>
+                      <TableHead className="text-right">Valor</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -422,7 +363,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         <TableRow key={inv.id}>
                           <TableCell className="font-mono">{inv.id}</TableCell>
                           <TableCell>{new Date(inv.date).toLocaleDateString()}</TableCell>
-                          <TableCell>R$ {inv.amount.toLocaleString('pt-BR')}</TableCell>
+                          <TableCell className="text-right">R$ {inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</TableCell>
                           <TableCell>
                             <Select defaultValue={inv.status} onValueChange={(value: InvoiceStatus) => handleInvoiceStatusChange(inv.id, value)}>
                               <SelectTrigger className="w-[120px]">
@@ -468,55 +409,6 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
           </TabsContent>
         </Tabs>
       </CardContent>
-
-       {/* Measurement Dialog */}
-       <Dialog open={isMeasurementDialogOpen} onOpenChange={setMeasurementDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Nova Medição para OS: "{selectedServiceOrder?.title}"</DialogTitle>
-              <DialogDescription>
-                Registre o consumo de um item de contrato para esta Ordem de Serviço.
-              </DialogDescription>
-            </DialogHeader>
-            <form id="measurement-form" onSubmit={handleAddMeasurement}>
-              <div className="space-y-4 py-4">
-                <Button type="button" variant="outline" className="w-full" onClick={(e) => fillWithAI(e.currentTarget.form!)}>
-                  <Zap className="mr-2 h-4 w-4 text-yellow-500" />
-                  Preencher com IA
-                </Button>
-                <div className="space-y-2">
-                  <Label htmlFor="contractItemId">Item do Contrato</Label>
-                  <Select name="contractItemId" required>
-                      <SelectTrigger>
-                          <SelectValue placeholder="Selecione um item para medir..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                          {contract.items.map(item => {
-                              const balance = itemBalances.get(item.id) ?? item.quantity;
-                              return (
-                                <SelectItem key={item.id} value={item.id} disabled={balance <= 0}>
-                                    {item.name} (Saldo: {balance})
-                                </SelectItem>
-                              )
-                          })}
-                      </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="measuredValue">Valor Medido</Label>
-                  <Input id="measuredValue" name="measuredValue" type="number" placeholder="ex: 10" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="notes">Notas</Label>
-                  <Textarea id="notes" name="notes" placeholder="Adicione quaisquer detalhes relevantes..." />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="submit" form="measurement-form">Salvar Medição</Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
     </Card>
   );
 }
