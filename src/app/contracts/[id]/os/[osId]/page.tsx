@@ -14,10 +14,9 @@ import { useEffect, useState } from "react";
 export default function ServiceOrderPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = useParams() as { id: string, osId: string }; // Use hook for client components
+  const params = useParams() as { id: string, osId: string }; 
   const contract = contracts.find((c) => c.id === params.id);
 
-  // Since state is now managed higher up, we get it from search params
   const serviceOrdersParam = searchParams.get('serviceOrders');
   const measurementsParam = searchParams.get('measurements');
 
@@ -26,25 +25,34 @@ export default function ServiceOrderPage() {
   const [serviceOrder, setServiceOrder] = useState<ServiceOrder | null>(null);
 
   useEffect(() => {
-    try {
-      if (serviceOrdersParam) {
+    let allSOs: ServiceOrder[] = [];
+    if (serviceOrdersParam) {
+      try {
         const parsedSOs = JSON.parse(decodeURIComponent(serviceOrdersParam));
         setServiceOrders(parsedSOs);
-        const currentSO = parsedSOs.find((so: ServiceOrder) => so.id === params.osId);
-        if (currentSO) {
-          setServiceOrder(currentSO);
-        }
+        allSOs = parsedSOs;
+      } catch(e) {
+        console.error("Failed to parse service orders from URL", e);
       }
-    } catch(e) {
-      console.error("Failed to parse service orders from URL", e);
     }
-
-    try {
-      if (measurementsParam) {
+    
+    if (measurementsParam) {
+      try {
         setMeasurements(JSON.parse(decodeURIComponent(measurementsParam)));
+      } catch(e) {
+        console.error("Failed to parse measurements from URL", e);
       }
-    } catch(e) {
-      console.error("Failed to parse measurements from URL", e);
+    }
+    
+    // Find the specific service order for this page *after* setting state
+    if (allSOs.length > 0) {
+      const currentSO = allSOs.find((so: ServiceOrder) => so.id === params.osId);
+      if (currentSO) {
+        setServiceOrder(currentSO);
+      } else {
+        // Handle case where osId is not found
+        console.error(`Service order with id ${params.osId} not found in passed data.`)
+      }
     }
   }, [serviceOrdersParam, measurementsParam, params.osId]);
   
@@ -53,16 +61,19 @@ export default function ServiceOrderPage() {
     notFound();
   }
   
-  // This function is passed to the details component to update the state here
   const handleMeasurementsChange = (newMeasurements: Measurement[]) => {
+    // This function is now called from the child component.
+    // It receives the *complete* list of updated measurements for the entire contract.
     setMeasurements(newMeasurements);
-    // On state change, we push the new state back to the parent URL
+
+    // We need to update the URL for the back navigation.
     const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
     const mParam = encodeURIComponent(JSON.stringify(newMeasurements));
-    router.push(`/contracts/${params.id}?serviceOrders=${soParam}&measurements=${mParam}`);
+    router.replace(`/contracts/${params.id}/os/${params.osId}?serviceOrders=${soParam}&measurements=${mParam}`, { scroll: false });
   };
   
   const getBackLink = () => {
+    // This link now always has the most current state.
     const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
     const mParam = encodeURIComponent(JSON.stringify(measurements));
     return `/contracts/${params.id}?serviceOrders=${soParam}&measurements=${mParam}`;
