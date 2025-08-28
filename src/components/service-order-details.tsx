@@ -18,6 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Badge } from './ui/badge';
 import { FilePlus, Package, BarChart, Save } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { cn } from '@/lib/utils';
 
 
 // This component now receives the full list of measurements for the contract
