@@ -127,6 +127,8 @@ export default function ServiceOrderDetails({
     return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
   }
   
+  const isConcluded = serviceOrder.status === 'Concluída';
+  
   return (
       <div className="space-y-6">
         <div>
@@ -139,77 +141,86 @@ export default function ServiceOrderDetails({
                 <Badge variant="outline" className="text-xs">
                     Status: {serviceOrder.status}
                 </Badge>
+                {serviceOrder.measurementNumber && (
+                  <Badge variant="secondary" className="text-xs">
+                    Nº Medição: {String(serviceOrder.measurementNumber).padStart(3, '0')}
+                  </Badge>
+                )}
             </div>
         </div>
 
-        <Tabs defaultValue="add-measurement">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="add-measurement">
-                    <FilePlus className="mr-2 h-4 w-4" /> Registrar Medições
-                </TabsTrigger>
+        <Tabs defaultValue={isConcluded ? 'history' : 'add-measurement'}>
+            <TabsList className={cn("grid w-full", isConcluded ? "grid-cols-1" : "grid-cols-2")}>
+                {!isConcluded && (
+                  <TabsTrigger value="add-measurement">
+                      <FilePlus className="mr-2 h-4 w-4" /> Registrar Medições
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="history">
                     <BarChart className="mr-2 h-4 w-4" /> Histórico de Medições da OS
                 </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="add-measurement" className="pt-6">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5"/> Itens do Contrato para Medição</CardTitle>
-                        <CardDescription>Insira as quantidades executadas para cada item nesta Ordem de Serviço. O saldo será deduzido após salvar.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                <TableHead>Item</TableHead>
-                                <TableHead className="w-[100px] text-right">Saldo Atual</TableHead>
-                                <TableHead className="w-[150px] text-right">Quantidade Executada</TableHead>
-                                <TableHead className="w-[300px]">Notas da Medição</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {contract.items.map(item => {
-                                const balance = itemBalances.get(item.id) ?? item.quantity;
-                                
-                                return (
-                                    <TableRow key={item.id} className={balance <= 0 ? 'bg-gray-50' : ''}>
-                                        <TableCell className="font-medium">{item.name}</TableCell>
-                                        <TableCell className="text-right font-bold">{balance}</TableCell>
-                                        <TableCell className="text-right">
-                                            <Input
-                                                type="number"
-                                                className="text-right"
-                                                placeholder="0"
-                                                min="0"
-                                                max={balance}
-                                                value={pendingMeasurements[item.id]?.value || ''}
-                                                onChange={(e) => handleInputChange(item.id, e.target.value, pendingMeasurements[item.id]?.notes || '')}
-                                                disabled={balance <= 0}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                             <Input
-                                                type="text"
-                                                placeholder="Detalhes..."
-                                                value={pendingMeasurements[item.id]?.notes || ''}
-                                                onChange={(e) => handleInputChange(item.id, pendingMeasurements[item.id]?.value || '', e.target.value)}
-                                                disabled={balance <= 0}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                                })}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                    <div className="flex justify-end p-6 pt-0">
-                         <Button onClick={handleSaveMeasurements}>
-                            <Save className="mr-2 h-4 w-4" /> Salvar Medições para esta OS
-                        </Button>
-                    </div>
-                </Card>
-            </TabsContent>
+            {!isConcluded && (
+              <TabsContent value="add-measurement" className="pt-6">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5"/> Itens do Contrato para Medição</CardTitle>
+                          <CardDescription>Insira as quantidades executadas para cada item nesta Ordem de Serviço. O saldo será deduzido após salvar.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                          <Table>
+                              <TableHeader>
+                                  <TableRow>
+                                  <TableHead>Item</TableHead>
+                                  <TableHead className="w-[100px] text-right">Saldo Atual</TableHead>
+                                  <TableHead className="w-[150px] text-right">Quantidade Executada</TableHead>
+                                  <TableHead className="w-[300px]">Notas da Medição</TableHead>
+                                  </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                  {contract.items.map(item => {
+                                  const balance = itemBalances.get(item.id) ?? item.quantity;
+                                  
+                                  return (
+                                      <TableRow key={item.id} className={balance <= 0 ? 'bg-gray-50' : ''}>
+                                          <TableCell className="font-medium">{item.name}</TableCell>
+                                          <TableCell className="text-right font-bold">{balance}</TableCell>
+                                          <TableCell className="text-right">
+                                              <Input
+                                                  type="number"
+                                                  className="text-right"
+                                                  placeholder="0"
+                                                  min="0"
+                                                  max={balance}
+                                                  value={pendingMeasurements[item.id]?.value || ''}
+                                                  onChange={(e) => handleInputChange(item.id, e.target.value, pendingMeasurements[item.id]?.notes || '')}
+                                                  disabled={balance <= 0}
+                                              />
+                                          </TableCell>
+                                          <TableCell>
+                                              <Input
+                                                  type="text"
+                                                  placeholder="Detalhes..."
+                                                  value={pendingMeasurements[item.id]?.notes || ''}
+                                                  onChange={(e) => handleInputChange(item.id, pendingMeasurements[item.id]?.value || '', e.target.value)}
+                                                  disabled={balance <= 0}
+                                              />
+                                          </TableCell>
+                                      </TableRow>
+                                  );
+                                  })}
+                              </TableBody>
+                          </Table>
+                      </CardContent>
+                      <div className="flex justify-end p-6 pt-0">
+                          <Button onClick={handleSaveMeasurements}>
+                              <Save className="mr-2 h-4 w-4" /> Salvar Medições para esta OS
+                          </Button>
+                      </div>
+                  </Card>
+              </TabsContent>
+            )}
 
             <TabsContent value="history" className="pt-6">
                 <Card>

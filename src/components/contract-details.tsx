@@ -16,6 +16,7 @@ import {
   ArrowRight,
   Pencil,
   Check,
+  AlertTriangle,
 } from 'lucide-react';
 import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
 import {
@@ -45,6 +46,17 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -165,6 +177,20 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   };
   
   const handleFinalizeServiceOrder = (osId: string) => {
+    const osToFinalize = serviceOrders.find(os => os.id === osId);
+    if (!osToFinalize) return;
+
+    // Check if the OS has any measurements
+    const hasMeasurements = measurements.some(m => m.serviceOrderId === osId);
+    if (!hasMeasurements) {
+      toast({
+        variant: 'destructive',
+        title: 'Finalização Bloqueada',
+        description: 'Não é possível finalizar uma OS sem medições registradas.',
+      });
+      return;
+    }
+
     const lastMeasurementNumber = serviceOrders.reduce((max, os) => Math.max(max, os.measurementNumber || 0), 0);
 
     setServiceOrders(serviceOrders.map(os => {
@@ -365,16 +391,40 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                               </Link>
                             </Button>
                             {os.status === 'Aberta' && (
-                              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)}>
-                                <Pencil className="h-4 w-4" />
-                                <span className="sr-only">Editar OS</span>
-                              </Button>
-                            )}
-                             {os.status !== 'Concluída' && (
-                              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => handleFinalizeServiceOrder(os.id)}>
-                                <Check className="h-4 w-4" />
-                                <span className="sr-only">Finalizar OS</span>
-                              </Button>
+                              <>
+                                <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)}>
+                                  <Pencil className="h-4 w-4" />
+                                  <span className="sr-only">Editar OS</span>
+                                </Button>
+                                 <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button variant="outline" size="icon" className="h-9 w-9 hover:bg-green-50 hover:text-green-700">
+                                      <Check className="h-4 w-4" />
+                                      <span className="sr-only">Finalizar OS</span>
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Confirmar Finalização da OS</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        A OS "{os.title}" será marcada como "Concluída" e receberá um número de medição. 
+                                        Após a finalização, não será mais possível adicionar novas medições a ela.
+                                        <br/><br/>
+                                        <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md">
+                                          <AlertTriangle className="h-5 w-5" />
+                                          <p>Esta ação não poderá ser desfeita.</p>
+                                        </div>
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleFinalizeServiceOrder(os.id)}>
+                                        Sim, finalizar
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              </>
                             )}
                           </TableCell>
                         </TableRow>
