@@ -122,7 +122,7 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
             <p className="text-sm text-muted-foreground">{serviceOrder.description}</p>
             <div className="flex items-center gap-4 mt-2">
                 <Badge variant="outline" className="text-xs">
-                    Criada em: {new Date(serviceOrder.createdAt).toLocaleDateString()}
+                    Criada em: {new Date(serviceOrder.createdAt).toLocaleDateString('pt-BR')}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
                     Status: {serviceOrder.status}
@@ -220,7 +220,7 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
                                 {measurements.length > 0 ? (
                                     measurements.map(m => (
                                         <TableRow key={m.id}>
-                                            <TableCell>{new Date(m.date).toLocaleDateString()}</TableCell>
+                                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR')}</TableCell>
                                             <TableCell>{getItemName(m.contractItemId)}</TableCell>
                                             <TableCell className="text-right">{m.measuredValue}</TableCell>
                                             <TableCell>{m.notes}</TableCell>

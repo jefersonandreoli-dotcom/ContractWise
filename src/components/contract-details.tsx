@@ -153,14 +153,14 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Data de Início</p>
-                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString()}</p>
+                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR')}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">
                         <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Data de Fim</p>
-                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString()}</p>
+                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR')}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">
@@ -269,7 +269,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         <TableRow key={os.id}>
                           <TableCell className="font-medium">{os.title}</TableCell>
                           <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
-                          <TableCell>{new Date(os.createdAt).toLocaleDateString()}</TableCell>
+                          <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR')}</TableCell>
                           <TableCell className="text-right">
                              <Button asChild variant="outline" size="sm">
                               <Link href={`/contracts/${contract.id}/os/${os.id}`}>
@@ -315,7 +315,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         return (
                           <TableRow key={m.id}>
                             <TableCell className="font-medium">{serviceOrder?.title || m.serviceOrderId}</TableCell>
-                            <TableCell>{new Date(m.date).toLocaleDateString()}</TableCell>
+                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR')}</TableCell>
                             <TableCell>{getItemName(m.contractItemId)}</TableCell>
                             <TableCell className="text-right">{m.measuredValue}</TableCell>
                             <TableCell>{m.notes}</TableCell>
@@ -362,7 +362,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                       invoices.map((inv) => (
                         <TableRow key={inv.id}>
                           <TableCell className="font-mono">{inv.id}</TableCell>
-                          <TableCell>{new Date(inv.date).toLocaleDateString()}</TableCell>
+                          <TableCell>{new Date(inv.date).toLocaleDateString('pt-BR')}</TableCell>
                           <TableCell className="text-right">R$ {inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</TableCell>
                           <TableCell>
                             <Select defaultValue={inv.status} onValueChange={(value: InvoiceStatus) => handleInvoiceStatusChange(inv.id, value)}>

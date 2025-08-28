@@ -74,7 +74,7 @@ const columns: ColumnDef<Contract>[] = [
   {
     accessorKey: 'endDate',
     header: 'Data de Fim',
-    cell: ({ row }) => new Date(row.getValue('endDate')).toLocaleDateString(),
+    cell: ({ row }) => new Date(row.getValue('endDate')).toLocaleDateString('pt-BR'),
   },
   {
     accessorKey: 'value',
