@@ -13,6 +13,13 @@ export const contracts: Contract[] = [
     value: 250000,
     status: 'Active',
     terms: 'Standard enterprise license with 24/7 support.',
+    items: [
+      { id: 'item-1', name: 'administração', quantity: 10 },
+      { id: 'item-2', name: 'serviço 1', quantity: 10 },
+      { id: 'item-3', name: 'serviço 2', quantity: 10 },
+      { id: 'item-4', name: 'Serviço 3', quantity: 10 },
+      { id: 'item-5', name: 'limpeza', quantity: 10 },
+    ],
   },
   {
     id: 'CON-002',
@@ -26,6 +33,7 @@ export const contracts: Contract[] = [
     value: 75000,
     status: 'Active',
     terms: 'Monthly retainer for digital marketing services.',
+    items: [],
   },
   {
     id: 'CON-003',
@@ -39,6 +47,7 @@ export const contracts: Contract[] = [
     value: 120000,
     status: 'Expired',
     terms: 'Provisioning and management of cloud infrastructure.',
+    items: [],
   },
   {
     id: 'CON-004',
@@ -52,6 +61,7 @@ export const contracts: Contract[] = [
     value: 90000,
     status: 'Active',
     terms: '5-year lease for downtown office space.',
+    items: [],
   },
   {
     id: 'CON-005',
@@ -65,6 +75,7 @@ export const contracts: Contract[] = [
     value: 45000,
     status: 'Pending',
     terms: 'Annual subscription to HR management platform.',
+    items: [],
   },
   {
     id: 'CON-006',
@@ -78,6 +89,7 @@ export const contracts: Contract[] = [
     value: 60000,
     status: 'Active',
     terms: 'Fixed-price project for a complete website redesign.',
+    items: [],
   },
   {
     id: 'CON-007',
@@ -90,5 +102,6 @@ export const contracts: Contract[] = [
     value: 30000,
     status: 'Terminated',
     terms: 'Annual hardware maintenance and support.',
+    items: [],
   },
 ];

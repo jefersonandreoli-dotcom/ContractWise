@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Calendar,
   FileText,
@@ -12,9 +12,9 @@ import {
   Clock,
   AlertCircle,
   ClipboardList,
-  ChevronRight
+  Package,
 } from 'lucide-react';
-import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
+import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus, ContractItem } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -76,6 +76,17 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
   const [isServiceOrderDialogOpen, setServiceOrderDialogOpen] = useState(false);
   const [selectedServiceOrder, setSelectedServiceOrder] = useState<ServiceOrder | null>(null);
 
+  const itemBalances = useMemo(() => {
+    const balances = new Map<string, number>();
+    contract.items.forEach(item => {
+      balances.set(item.id, item.quantity);
+    });
+    measurements.forEach(m => {
+      balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
+    });
+    return balances;
+  }, [contract.items, measurements]);
+
   const handleAddServiceOrder = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -99,20 +110,35 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
     event.preventDefault();
     if (!selectedServiceOrder) return;
     const formData = new FormData(event.currentTarget);
+    const contractItemId = formData.get('contractItemId') as string;
+    const measuredValue = parseFloat(formData.get('measuredValue') as string);
+    const notes = formData.get('notes') as string;
+
+    const balance = itemBalances.get(contractItemId) || 0;
+    if (measuredValue > balance) {
+      toast({
+        variant: 'destructive',
+        title: 'Valor Inválido',
+        description: `A medição (${measuredValue}) não pode ser maior que o saldo restante (${balance}).`,
+      });
+      return;
+    }
+    
     const newMeasurement: Measurement = {
       id: `M-${Date.now()}`,
       serviceOrderId: selectedServiceOrder.id,
+      contractItemId,
       date: new Date().toISOString().split('T')[0],
-      indicator: formData.get('indicator') as string,
-      value: parseFloat(formData.get('value') as string),
-      notes: formData.get('notes') as string,
+      measuredValue,
+      notes,
     };
     setMeasurements([newMeasurement, ...measurements]);
     setMeasurementDialogOpen(false);
     setSelectedServiceOrder(null);
+    const contractItem = contract.items.find(i => i.id === contractItemId);
     toast({
       title: 'Medição Adicionada',
-      description: `Nova medição para "${newMeasurement.indicator}" foi salva na OS "${selectedServiceOrder.title}".`,
+      description: `Nova medição para "${contractItem?.name}" foi salva na OS "${selectedServiceOrder.title}".`,
     });
   };
 
@@ -135,19 +161,34 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
   };
 
   const fillWithAI = (form: HTMLFormElement) => {
-    form.indicator.value = "Engajamento do Usuário";
-    form.value.value = "4500";
-    form.notes.value = "A varredura de IA detectou um aumento de 15% nos usuários ativos diários após o lançamento do novo recurso. O principal impulsionador do engajamento foi o módulo 'Colaboração de Projeto'.";
-     toast({
-      title: 'Varredura de IA Concluída',
-      description: 'O formulário foi pré-preenchido com dados detectados por IA.',
-    });
+    if (contract.items.length > 0) {
+      const firstItemWithBalance = contract.items.find(i => (itemBalances.get(i.id) || 0) > 0);
+      if (firstItemWithBalance) {
+        form.contractItemId.value = firstItemWithBalance.id;
+        form.measuredValue.value = "1";
+        form.notes.value = "Análise de IA: O serviço foi executado conforme o esperado, consumindo uma unidade. O impacto no progresso geral do projeto é positivo.";
+         toast({
+          title: 'Varredura de IA Concluída',
+          description: 'O formulário foi pré-preenchido com dados detectados por IA.',
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'IA não pôde preencher',
+          description: 'Nenhum item de contrato com saldo disponível encontrado.',
+        });
+      }
+    }
   }
 
   const openMeasurementDialog = (serviceOrder: ServiceOrder) => {
     setSelectedServiceOrder(serviceOrder);
     setMeasurementDialogOpen(true);
   };
+  
+  const getItemName = (contractItemId: string) => {
+    return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
+  }
 
   return (
     <Card>
@@ -157,8 +198,9 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="details">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="details">Detalhes</TabsTrigger>
+            <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
             <TabsTrigger value="measurements">Medições</TabsTrigger>
             <TabsTrigger value="invoices">Faturas</TabsTrigger>
@@ -199,6 +241,42 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                     </CardContent>
                 </Card>
             </div>
+          </TabsContent>
+
+          {/* Contract Items Tab */}
+          <TabsContent value="contract-items" className="pt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5" /> Itens do Contrato</CardTitle>
+                <CardDescription>Itens e serviços quantificáveis incluídos no contrato.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Item</TableHead>
+                      <TableHead className="text-right">Quantidade Contratada</TableHead>
+                      <TableHead className="text-right">Saldo Restante</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {contract.items.length > 0 ? (
+                      contract.items.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell className="text-right">{item.quantity}</TableCell>
+                          <TableCell className="text-right font-bold">{itemBalances.get(item.id) ?? item.quantity}</TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center h-24">Nenhum item registrado para este contrato.</TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Service Orders Tab */}
@@ -254,7 +332,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                           <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
                           <TableCell>{new Date(os.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
-                            <Button variant="outline" size="sm" onClick={() => openMeasurementDialog(os)}>
+                            <Button variant="outline" size="sm" onClick={() => openMeasurementDialog(os)} disabled={contract.items.length === 0}>
                               <FilePlus className="mr-2 h-4 w-4" /> Adicionar Medição
                             </Button>
                           </TableCell>
@@ -284,8 +362,8 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                     <TableRow>
                       <TableHead>OS</TableHead>
                       <TableHead>Data</TableHead>
-                      <TableHead>Indicador</TableHead>
-                      <TableHead>Valor</TableHead>
+                      <TableHead>Item Medido</TableHead>
+                      <TableHead>Valor Medido</TableHead>
                       <TableHead>Notas</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -297,8 +375,8 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                           <TableRow key={m.id}>
                             <TableCell className="font-mono text-xs">{serviceOrder?.title || m.serviceOrderId}</TableCell>
                             <TableCell>{new Date(m.date).toLocaleDateString()}</TableCell>
-                            <TableCell>{m.indicator}</TableCell>
-                            <TableCell>{m.value}</TableCell>
+                            <TableCell>{getItemName(m.contractItemId)}</TableCell>
+                            <TableCell>{m.measuredValue}</TableCell>
                             <TableCell>{m.notes}</TableCell>
                           </TableRow>
                         )
@@ -397,22 +475,36 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
             <DialogHeader>
               <DialogTitle>Nova Medição para OS: "{selectedServiceOrder?.title}"</DialogTitle>
               <DialogDescription>
-                Registre uma nova medição de serviço para esta Ordem de Serviço.
+                Registre o consumo de um item de contrato para esta Ordem de Serviço.
               </DialogDescription>
             </DialogHeader>
             <form id="measurement-form" onSubmit={handleAddMeasurement}>
               <div className="space-y-4 py-4">
                 <Button type="button" variant="outline" className="w-full" onClick={(e) => fillWithAI(e.currentTarget.form!)}>
                   <Zap className="mr-2 h-4 w-4 text-yellow-500" />
-                  Escanear e Preencher com IA
+                  Preencher com IA
                 </Button>
                 <div className="space-y-2">
-                  <Label htmlFor="indicator">Indicador</Label>
-                  <Input id="indicator" name="indicator" placeholder="ex: Uptime, KPIs Atingidos" required />
+                  <Label htmlFor="contractItemId">Item do Contrato</Label>
+                  <Select name="contractItemId" required>
+                      <SelectTrigger>
+                          <SelectValue placeholder="Selecione um item para medir..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                          {contract.items.map(item => {
+                              const balance = itemBalances.get(item.id) ?? item.quantity;
+                              return (
+                                <SelectItem key={item.id} value={item.id} disabled={balance <= 0}>
+                                    {item.name} (Saldo: {balance})
+                                </SelectItem>
+                              )
+                          })}
+                      </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="value">Valor</Label>
-                  <Input id="value" name="value" type="number" placeholder="ex: 99.9" required />
+                  <Label htmlFor="measuredValue">Valor Medido</Label>
+                  <Input id="measuredValue" name="measuredValue" type="number" placeholder="ex: 10" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="notes">Notas</Label>

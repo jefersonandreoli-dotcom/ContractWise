@@ -1,5 +1,11 @@
 export type ContractStatus = 'Active' | 'Expired' | 'Terminated' | 'Pending';
 
+export interface ContractItem {
+  id: string;
+  name: string;
+  quantity: number; // Total contratado
+}
+
 export interface Contract {
   id: string;
   title: string;
@@ -12,21 +18,22 @@ export interface Contract {
   value: number;
   status: ContractStatus;
   terms: string;
+  items: ContractItem[];
 }
 
 export interface Measurement {
   id: string;
-  date: string;
-  indicator: string;
-  value: number;
-  notes: string;
   serviceOrderId: string;
+  contractItemId: string;
+  date: string;
+  measuredValue: number;
+  notes: string;
 }
 
 export type InvoiceStatus = 'Paid' | 'Pending' | 'Overdue';
 
 export interface Invoice {
-  id: string;
+  id:string;
   date: string;
   amount: number;
   status: InvoiceStatus;
