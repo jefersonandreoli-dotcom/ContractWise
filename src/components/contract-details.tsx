@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
@@ -48,6 +48,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useSearchParams } from 'next/navigation';
 
 const statusIcons = {
   Pago: <CheckCircle className="h-4 w-4 text-green-500" />,
@@ -78,9 +79,31 @@ interface ContractDetailsProps {
 
 export default function ContractDetails({ contract, serviceOrders, setServiceOrders, measurements, setMeasurements }: ContractDetailsProps) {
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isServiceOrderDialogOpen, setServiceOrderDialogOpen] = useState(false);
   
+  // Effect to load state from URL on component mount
+  useEffect(() => {
+    const serviceOrdersParam = searchParams.get('serviceOrders');
+    if (serviceOrdersParam) {
+      try {
+        setServiceOrders(JSON.parse(decodeURIComponent(serviceOrdersParam)));
+      } catch (e) {
+        console.error("Failed to parse service orders from URL", e);
+      }
+    }
+    const measurementsParam = searchParams.get('measurements');
+    if (measurementsParam) {
+       try {
+        setMeasurements(JSON.parse(decodeURIComponent(measurementsParam)));
+      } catch (e) {
+        console.error("Failed to parse measurements from URL", e);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run only once on mount
+
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
     contract.items.forEach(item => {
@@ -132,6 +155,14 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   const getItemName = (contractItemId: string) => {
     return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
   }
+
+  // Helper to construct the URL with current state for navigation
+  const getOsLink = (osId: string) => {
+    const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
+    const mParam = encodeURIComponent(JSON.stringify(measurements));
+    return `/contracts/${contract.id}/os/${osId}?serviceOrders=${soParam}&measurements=${mParam}`;
+  }
+
 
   return (
     <Card>
@@ -276,7 +307,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                           <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
                           <TableCell className="text-right">
                              <Button asChild variant="outline" size="sm">
-                              <Link href={`/contracts/${contract.id}/os/${os.id}`}>
+                              <Link href={getOsLink(os.id)}>
                                 Detalhes e Medições <ArrowRight className="ml-2 h-4 w-4" />
                               </Link>
                             </Button>
