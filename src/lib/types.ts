@@ -48,4 +48,5 @@ export interface ServiceOrder {
   contractId: string;
   status: ServiceOrderStatus;
   createdAt: string;
+  measurementNumber?: number | null;
 }

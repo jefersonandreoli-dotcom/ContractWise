@@ -14,6 +14,8 @@ import {
   ClipboardList,
   Package,
   ArrowRight,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
 import {
@@ -81,8 +83,10 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [isServiceOrderDialogOpen, setServiceOrderDialogOpen] = useState(false);
-  
+  const [isNewOsDialogOpen, setNewOsDialogOpen] = useState(false);
+  const [isEditOsDialogOpen, setEditOsDialogOpen] = useState(false);
+  const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
+
   // Effect to load state from URL on component mount
   useEffect(() => {
     const serviceOrdersParam = searchParams.get('serviceOrders');
@@ -114,7 +118,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
     });
     return balances;
   }, [contract.items, measurements]);
-
+  
   const handleAddServiceOrder = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -125,14 +129,61 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
       description: formData.get('description') as string,
       status: 'Aberta',
       createdAt: new Date().toISOString(),
+      measurementNumber: null,
     };
     setServiceOrders([newServiceOrder, ...serviceOrders]);
-    setServiceOrderDialogOpen(false);
+    setNewOsDialogOpen(false);
     toast({
       title: 'Ordem de Serviço Criada',
       description: `A OS "${newServiceOrder.title}" foi criada com sucesso.`,
     });
   };
+
+  const handleEditServiceOrder = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!osToEdit) return;
+
+    const formData = new FormData(event.currentTarget);
+    const updatedServiceOrder: ServiceOrder = {
+      ...osToEdit,
+      title: formData.get('title') as string,
+      description: formData.get('description') as string,
+    };
+
+    setServiceOrders(serviceOrders.map(os => os.id === osToEdit.id ? updatedServiceOrder : os));
+    setEditOsDialogOpen(false);
+    setOsToEdit(null);
+    toast({
+      title: 'Ordem de Serviço Atualizada',
+      description: `A OS "${updatedServiceOrder.title}" foi atualizada.`,
+    });
+  };
+
+  const openEditDialog = (os: ServiceOrder) => {
+    setOsToEdit(os);
+    setEditOsDialogOpen(true);
+  };
+  
+  const handleFinalizeServiceOrder = (osId: string) => {
+    const lastMeasurementNumber = serviceOrders.reduce((max, os) => Math.max(max, os.measurementNumber || 0), 0);
+
+    setServiceOrders(serviceOrders.map(os => {
+      if (os.id === osId) {
+        return {
+          ...os,
+          status: 'Concluída',
+          measurementNumber: lastMeasurementNumber + 1
+        };
+      }
+      return os;
+    }));
+
+    toast({
+      title: 'Ordem de Serviço Finalizada',
+      description: `A OS foi marcada como concluída e recebeu o número de medição ${lastMeasurementNumber + 1}.`,
+    });
+  };
+
 
   const handleGenerateInvoice = () => {
     const newInvoice: Invoice = {
@@ -261,7 +312,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                   <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Ordens de Serviço (OS)</CardTitle>
                   <CardDescription>Gerencie as solicitações de serviço e suas medições para este contrato.</CardDescription>
                 </div>
-                <Dialog open={isServiceOrderDialogOpen} onOpenChange={setServiceOrderDialogOpen}>
+                <Dialog open={isNewOsDialogOpen} onOpenChange={setNewOsDialogOpen}>
                   <DialogTrigger asChild>
                     <Button><FilePlus className="mr-2 h-4 w-4" /> Nova OS</Button>
                   </DialogTrigger>
@@ -270,7 +321,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                       <DialogTitle>Nova Ordem de Serviço</DialogTitle>
                       <DialogDescription>Crie uma nova OS para rastrear um serviço específico.</DialogDescription>
                     </DialogHeader>
-                    <form id="service-order-form" onSubmit={handleAddServiceOrder}>
+                    <form id="new-service-order-form" onSubmit={handleAddServiceOrder}>
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
                           <Label htmlFor="title">Título da OS</Label>
@@ -282,7 +333,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                         </div>
                       </div>
                       <DialogFooter>
-                        <Button type="submit" form="service-order-form">Salvar OS</Button>
+                        <Button type="submit" form="new-service-order-form">Salvar OS</Button>
                       </DialogFooter>
                     </form>
                   </DialogContent>
@@ -292,6 +343,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Nº Medição</TableHead>
                       <TableHead>Título</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Data Criação</TableHead>
@@ -302,21 +354,34 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                     {serviceOrders.length > 0 ? (
                       serviceOrders.map((os) => (
                         <TableRow key={os.id}>
+                           <TableCell className="font-mono">{os.measurementNumber ? String(os.measurementNumber).padStart(3, '0') : '-'}</TableCell>
                           <TableCell className="font-medium">{os.title}</TableCell>
                           <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
                           <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right space-x-1">
                              <Button asChild variant="outline" size="sm">
                               <Link href={getOsLink(os.id)}>
-                                Detalhes e Medições <ArrowRight className="ml-2 h-4 w-4" />
+                                Detalhes <ArrowRight className="ml-2 h-4 w-4" />
                               </Link>
                             </Button>
+                            {os.status === 'Aberta' && (
+                              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)}>
+                                <Pencil className="h-4 w-4" />
+                                <span className="sr-only">Editar OS</span>
+                              </Button>
+                            )}
+                             {os.status !== 'Concluída' && (
+                              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => handleFinalizeServiceOrder(os.id)}>
+                                <Check className="h-4 w-4" />
+                                <span className="sr-only">Finalizar OS</span>
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center h-24">Nenhuma Ordem de Serviço registrada.</TableCell>
+                        <TableCell colSpan={5} className="text-center h-24">Nenhuma Ordem de Serviço registrada.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -443,6 +508,31 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
             </Card>
           </TabsContent>
         </Tabs>
+        
+        {/* Edit OS Dialog */}
+        <Dialog open={isEditOsDialogOpen} onOpenChange={setEditOsDialogOpen}>
+            <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Editar Ordem de Serviço</DialogTitle>
+                <DialogDescription>Atualize as informações da OS selecionada.</DialogDescription>
+            </DialogHeader>
+            <form id="edit-service-order-form" onSubmit={handleEditServiceOrder}>
+                <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                    <Label htmlFor="title">Título da OS</Label>
+                    <Input id="title" name="title" defaultValue={osToEdit?.title} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="description">Descrição</Label>
+                    <Textarea id="description" name="description" defaultValue={osToEdit?.description} />
+                </div>
+                </div>
+                <DialogFooter>
+                <Button type="submit" form="edit-service-order-form">Salvar Alterações</Button>
+                </DialogFooter>
+            </form>
+            </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );
