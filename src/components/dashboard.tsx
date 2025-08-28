@@ -1,24 +1,53 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Activity, DollarSign, FileText, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
 import { contracts } from '@/lib/data';
 
+interface DashboardStats {
+  totalValue: number;
+  activeContracts: number;
+  expiringSoonCount: number;
+}
+
 export default function Dashboard() {
-  const activeContracts = contracts.filter(c => c.status === 'Active').length;
-  const totalValue = contracts.reduce((sum, c) => c.status === 'Active' ? sum + c.value : sum, 0);
-  
-  const expiringSoonCount = contracts.filter(c => {
-    if (c.status !== 'Active') return false;
-    const endDate = new Date(c.endDate);
-    const today = new Date();
-    const diffTime = endDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays > 0 && diffDays <= 30;
-  }).length;
-  
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+
+  useEffect(() => {
+    const activeContracts = contracts.filter((c) => c.status === 'Active');
+    const totalValue = activeContracts.reduce((sum, c) => sum + c.value, 0);
+
+    const expiringSoonCount = activeContracts.filter((c) => {
+      const endDate = new Date(c.endDate);
+      const today = new Date();
+      const diffTime = endDate.getTime() - today.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays > 0 && diffDays <= 30;
+    }).length;
+
+    setStats({
+      totalValue,
+      activeContracts: activeContracts.length,
+      expiringSoonCount,
+    });
+  }, []);
+
+  if (!stats) {
+    // Render a loading state or placeholders
+    return (
+      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+        <div className="flex items-center justify-between space-y-2">
+          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+        </div>
+        {/* You can add skeleton loaders here for a better UX */}
+        <div>Loading dashboard...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
@@ -34,7 +63,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${totalValue.toLocaleString()}
+              ${stats.totalValue.toLocaleString('en-US')}
             </div>
             <p className="text-xs text-muted-foreground">
               Across all active contracts
@@ -49,7 +78,7 @@ export default function Dashboard() {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+{activeContracts}</div>
+            <div className="text-2xl font-bold">+{stats.activeContracts}</div>
             <p className="text-xs text-muted-foreground">
               Currently managed contracts
             </p>
@@ -61,7 +90,7 @@ export default function Dashboard() {
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+{expiringSoonCount}</div>
+            <div className="text-2xl font-bold">+{stats.expiringSoonCount}</div>
             <p className="text-xs text-muted-foreground">
               Contracts ending in next 30 days
             </p>
