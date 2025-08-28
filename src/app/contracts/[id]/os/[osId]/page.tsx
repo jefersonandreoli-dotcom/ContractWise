@@ -19,6 +19,7 @@ export default function ServiceOrderPage() {
 
   const serviceOrdersParam = searchParams.get('serviceOrders');
   const measurementsParam = searchParams.get('measurements');
+  const bulletinsParam = searchParams.get('bulletins');
 
   const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
@@ -69,14 +70,15 @@ export default function ServiceOrderPage() {
     // We need to update the URL for the back navigation.
     const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
     const mParam = encodeURIComponent(JSON.stringify(newMeasurements));
-    router.replace(`/contracts/${params.id}/os/${params.osId}?serviceOrders=${soParam}&measurements=${mParam}`, { scroll: false });
+    router.replace(`/contracts/${params.id}/os/${params.osId}?serviceOrders=${soParam}&measurements=${mParam}&bulletins=${bulletinsParam}`, { scroll: false });
   };
   
   const getBackLink = () => {
-    // This link now always has the most current state.
+    // This link now has the most current state.
     const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
     const mParam = encodeURIComponent(JSON.stringify(measurements));
-    return `/contracts/${params.id}?serviceOrders=${soParam}&measurements=${mParam}`;
+    const bParam = bulletinsParam ? bulletinsParam : encodeURIComponent(JSON.stringify([]));
+    return `/contracts/${params.id}?serviceOrders=${soParam}&measurements=${mParam}&bulletins=${bParam}`;
   }
 
 

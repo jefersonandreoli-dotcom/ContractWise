@@ -17,6 +17,8 @@ import {
   Pencil,
   Check,
   AlertTriangle,
+  PlusCircle,
+  Book,
 } from 'lucide-react';
 import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
 import {
@@ -63,6 +65,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useSearchParams } from 'next/navigation';
+import { Checkbox } from './ui/checkbox';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 const statusIcons = {
   Pago: <CheckCircle className="h-4 w-4 text-green-500" />,
@@ -83,6 +87,13 @@ const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Cancelada: 'bg-gray-100 text-gray-800 border-gray-200',
 };
 
+// New type for Measurement Bulletins
+interface MeasurementBulletin {
+  id: string;
+  name: string;
+  serviceOrderIds: string[];
+}
+
 interface ContractDetailsProps {
   contract: Contract;
   serviceOrders: ServiceOrder[];
@@ -98,6 +109,11 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   const [isNewOsDialogOpen, setNewOsDialogOpen] = useState(false);
   const [isEditOsDialogOpen, setEditOsDialogOpen] = useState(false);
   const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
+  
+  // State for the new measurement bulletins
+  const [isNewBulletinDialogOpen, setNewBulletinDialogOpen] = useState(false);
+  const [bulletins, setBulletins] = useState<MeasurementBulletin[]>([]);
+  const [selectedOsForBulletin, setSelectedOsForBulletin] = useState<Record<string, boolean>>({});
 
   // Effect to load state from URL on component mount
   useEffect(() => {
@@ -115,6 +131,14 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
         setMeasurements(JSON.parse(decodeURIComponent(measurementsParam)));
       } catch (e) {
         console.error("Failed to parse measurements from URL", e);
+      }
+    }
+     const bulletinsParam = searchParams.get('bulletins');
+    if (bulletinsParam) {
+      try {
+        setBulletins(JSON.parse(decodeURIComponent(bulletinsParam)));
+      } catch (e) {
+        console.error("Failed to parse bulletins from URL", e);
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,7 +159,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
 
-    const newOsNumber = serviceOrders.length + 1;
+    const newOsNumber = serviceOrders.length > 0 ? Math.max(...serviceOrders.map(os => parseInt(os.id.split('-')[1]))) + 1 : 1;
     const newOsId = `OS-${String(newOsNumber).padStart(3, '0')}`;
 
     const newServiceOrder: ServiceOrder = {
@@ -184,7 +208,6 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
     const osToFinalize = serviceOrders.find(os => os.id === osId);
     if (!osToFinalize) return;
 
-    // Check if the OS has any measurements
     const hasMeasurements = measurements.some(m => m.serviceOrderId === osId);
     if (!hasMeasurements) {
       toast({
@@ -195,14 +218,11 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
       return;
     }
 
-    const lastMeasurementNumber = serviceOrders.reduce((max, os) => Math.max(max, os.measurementNumber || 0), 0);
-
     setServiceOrders(serviceOrders.map(os => {
       if (os.id === osId) {
         return {
           ...os,
-          status: 'Concluída',
-          measurementNumber: lastMeasurementNumber + 1
+          status: 'Concluída'
         };
       }
       return os;
@@ -210,7 +230,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
 
     toast({
       title: 'Ordem de Serviço Finalizada',
-      description: `A OS foi marcada como concluída e recebeu o número de medição ${lastMeasurementNumber + 1}.`,
+      description: `A OS foi marcada como concluída e agora pode ser incluída em um boletim de medição.`,
     });
   };
 
@@ -241,9 +261,41 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   const getOsLink = (osId: string) => {
     const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
     const mParam = encodeURIComponent(JSON.stringify(measurements));
-    return `/contracts/${contract.id}/os/${osId}?serviceOrders=${soParam}&measurements=${mParam}`;
+    const bParam = encodeURIComponent(JSON.stringify(bulletins));
+    return `/contracts/${contract.id}/os/${osId}?serviceOrders=${soParam}&measurements=${mParam}&bulletins=${bParam}`;
   }
+  
+  const handleCreateBulletin = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('bulletin-name') as string;
+    const selectedIds = Object.keys(selectedOsForBulletin).filter(id => selectedOsForBulletin[id]);
 
+    if (!name.trim()) {
+      toast({ variant: 'destructive', title: 'Erro', description: 'O nome do boletim é obrigatório.' });
+      return;
+    }
+
+    if (selectedIds.length === 0) {
+      toast({ variant: 'destructive', title: 'Erro', description: 'Selecione pelo menos uma Ordem de Serviço.' });
+      return;
+    }
+    
+    const newBulletin: MeasurementBulletin = {
+      id: `BM-${Date.now()}`,
+      name,
+      serviceOrderIds: selectedIds,
+    };
+
+    setBulletins([...bulletins, newBulletin]);
+    setNewBulletinDialogOpen(false);
+    setSelectedOsForBulletin({});
+     toast({ title: 'Sucesso', description: `Boletim de medição "${name}" criado.` });
+  };
+  
+  const availableOsForBulletin = serviceOrders.filter(os => 
+    os.status === 'Concluída' && !bulletins.some(b => b.serviceOrderIds.includes(os.id))
+  );
 
   return (
     <Card>
@@ -257,7 +309,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
             <TabsTrigger value="details">Detalhes</TabsTrigger>
             <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
-            <TabsTrigger value="all-measurements">Medições Gerais</TabsTrigger>
+            <TabsTrigger value="measurements">Medições</TabsTrigger>
             <TabsTrigger value="invoices">Faturas</TabsTrigger>
           </TabsList>
 
@@ -411,7 +463,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                                     <AlertDialogHeader>
                                       <AlertDialogTitle>Confirmar Finalização da OS</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        A OS "{os.title}" será marcada como "Concluída" e receberá um número de medição. 
+                                        A OS "{os.title}" será marcada como "Concluída" e poderá ser incluída em um boletim de medição.
                                         Após a finalização, não será mais possível adicionar novas medições a ela.
                                         <br/><br/>
                                         <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md">
@@ -444,47 +496,130 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
             </Card>
           </TabsContent>
 
-          {/* All Measurements Tab */}
-          <TabsContent value="all-measurements" className="pt-6">
+          {/* Measurements Tab */}
+          <TabsContent value="measurements" className="pt-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Todas as Medições</CardTitle>
-                <CardDescription>Acompanhe o histórico consolidado de todas as medições registradas para este contrato.</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                 <div>
+                    <CardTitle className="flex items-center gap-2"><Book className="h-5 w-5" /> Boletins de Medição</CardTitle>
+                    <CardDescription>Agrupe Ordens de Serviço concluídas para faturamento e relatório.</CardDescription>
+                 </div>
+                 <Dialog open={isNewBulletinDialogOpen} onOpenChange={setNewBulletinDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button><PlusCircle className="mr-2 h-4 w-4"/> Novo Boletim</Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[500px]">
+                      <DialogHeader>
+                        <DialogTitle>Novo Boletim de Medição</DialogTitle>
+                        <DialogDescription>
+                          Crie um novo boletim agrupando as Ordens de Serviço que foram concluídas.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <form id="new-bulletin-form" onSubmit={handleCreateBulletin}>
+                        <div className="space-y-4 py-4">
+                           <div className="space-y-2">
+                            <Label htmlFor="bulletin-name">Nome do Boletim</Label>
+                            <Input id="bulletin-name" name="bulletin-name" placeholder="Ex: Medição de Maio/24" required />
+                          </div>
+                          <div className="space-y-2">
+                             <Label>Ordens de Serviço Concluídas</Label>
+                             <Card className="max-h-64 overflow-y-auto">
+                                <CardContent className="p-3">
+                                  {availableOsForBulletin.length > 0 ? (
+                                    availableOsForBulletin.map(os => (
+                                      <div key={os.id} className="flex items-center space-x-2 py-2 border-b last:border-b-0">
+                                        <Checkbox 
+                                          id={`os-check-${os.id}`} 
+                                          onCheckedChange={(checked) => {
+                                            setSelectedOsForBulletin(prev => ({...prev, [os.id]: !!checked}))
+                                          }}
+                                        />
+                                        <Label htmlFor={`os-check-${os.id}`} className="flex-1 cursor-pointer">
+                                          <div className="flex justify-between">
+                                            <span>{os.title}</span>
+                                            <span className="text-muted-foreground font-mono text-xs">{os.id}</span>
+                                          </div>
+                                        </Label>
+                                      </div>
+                                    ))
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground text-center py-4">Nenhuma OS concluída disponível para medição.</p>
+                                  )}
+                                </CardContent>
+                             </Card>
+                          </div>
+                        </div>
+                      </form>
+                      <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setNewBulletinDialogOpen(false)}>Cancelar</Button>
+                        <Button type="submit" form="new-bulletin-form">Criar Boletim</Button>
+                      </DialogFooter>
+                    </DialogContent>
+                 </Dialog>
               </CardHeader>
                <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Ordem de Serviço</TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead>Item Medido</TableHead>
-                      <TableHead className="text-right">Valor Medido</TableHead>
-                      <TableHead>Notas</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {measurements.length > 0 ? (
-                      measurements.map((m) => {
-                        const serviceOrder = serviceOrders.find(os => os.id === m.serviceOrderId);
-                        return (
-                          <TableRow key={m.id}>
-                            <TableCell className="font-medium">{serviceOrder?.title || m.serviceOrderId}</TableCell>
-                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
-                            <TableCell>{getItemName(m.contractItemId)}</TableCell>
-                            <TableCell className="text-right">{m.measuredValue}</TableCell>
-                            <TableCell>{m.notes}</TableCell>
-                          </TableRow>
-                        )
-                      })
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center h-24">
-                          Nenhuma medição registrada ainda.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                {bulletins.length > 0 ? (
+                  <Accordion type="single" collapsible className="w-full">
+                    {bulletins.map(bulletin => {
+                       const bulletinMeasurements = measurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+                       const consolidatedItems = bulletinMeasurements.reduce((acc, m) => {
+                          const existing = acc.get(m.contractItemId);
+                          if (existing) {
+                            existing.measuredValue += m.measuredValue;
+                          } else {
+                            acc.set(m.contractItemId, { ...m });
+                          }
+                          return acc;
+                       }, new Map<string, Measurement>());
+
+                      return (
+                        <AccordionItem value={bulletin.id} key={bulletin.id}>
+                          <AccordionTrigger>
+                            <div className="flex justify-between w-full pr-4">
+                                <span className="font-semibold">{bulletin.name}</span>
+                                <span className="text-sm text-muted-foreground">{bulletin.serviceOrderIds.length} OS incluídas</span>
+                            </div>
+                          </AccordionTrigger>
+                          <AccordionContent>
+                              <div className="px-4 py-2 space-y-4">
+                                <div>
+                                  <h4 className="font-semibold mb-2">Ordens de Serviço Incluídas:</h4>
+                                  <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                    {bulletin.serviceOrderIds.map(osId => (
+                                      <li key={osId}>{serviceOrders.find(os => os.id === osId)?.title || osId}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                                <div>
+                                   <h4 className="font-semibold mb-2">Itens Medidos (Consolidado):</h4>
+                                    <Table>
+                                      <TableHeader>
+                                        <TableRow>
+                                          <TableHead>Item</TableHead>
+                                          <TableHead className="text-right">Quantidade Medida</TableHead>
+                                        </TableRow>
+                                      </TableHeader>
+                                      <TableBody>
+                                        {Array.from(consolidatedItems.values()).map(item => (
+                                          <TableRow key={item.id}>
+                                            <TableCell>{getItemName(item.contractItemId)}</TableCell>
+                                            <TableCell className="text-right">{item.measuredValue}</TableCell>
+                                          </TableRow>
+                                        ))}
+                                      </TableBody>
+                                    </Table>
+                                </div>
+                              </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      )
+                    })}
+                  </Accordion>
+                ) : (
+                  <div className="text-center text-muted-foreground h-24 flex items-center justify-center">
+                    Nenhum boletim de medição criado ainda.
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
