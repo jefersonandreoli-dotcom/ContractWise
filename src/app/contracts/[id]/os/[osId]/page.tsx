@@ -2,7 +2,7 @@
 
 import { contracts } from "@/lib/data";
 import ServiceOrderDetails from "@/components/service-order-details";
-import { notFound, useSearchParams, useRouter } from "next/navigation";
+import { notFound, useSearchParams, useRouter, useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,10 @@ import { Measurement, ServiceOrder } from "@/lib/types";
 import { useEffect, useState } from "react";
 
 
-export default function ServiceOrderPage({ params }: { params: { id: string, osId: string } }) {
+export default function ServiceOrderPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const params = useParams() as { id: string, osId: string }; // Use hook for client components
   const contract = contracts.find((c) => c.id === params.id);
 
   // Since state is now managed higher up, we get it from search params
