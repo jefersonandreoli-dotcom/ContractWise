@@ -68,13 +68,17 @@ const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Cancelada: 'bg-gray-100 text-gray-800 border-gray-200',
 };
 
-export default function ContractDetails({ contract }: { contract: Contract }) {
+interface ContractDetailsProps {
+  contract: Contract;
+  serviceOrders: ServiceOrder[];
+  setServiceOrders: React.Dispatch<React.SetStateAction<ServiceOrder[]>>;
+  measurements: Measurement[];
+  setMeasurements: React.Dispatch<React.SetStateAction<Measurement[]>>;
+}
+
+export default function ContractDetails({ contract, serviceOrders, setServiceOrders, measurements, setMeasurements }: ContractDetailsProps) {
   const { toast } = useToast();
-  // NOTE: In a real app, measurements, invoices, and service orders would be fetched and managed globally or via a proper state management library.
-  // Using local state here for simplicity in this prototype.
-  const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
   const [isServiceOrderDialogOpen, setServiceOrderDialogOpen] = useState(false);
   
   const itemBalances = useMemo(() => {
@@ -153,21 +157,21 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Data de Início</p>
-                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR')}</p>
+                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">
                         <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Data de Fim</p>
-                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR')}</p>
+                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">
                         <DollarSign className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Valor do Contrato</p>
-                            <p className="font-medium">R$ {contract.value.toLocaleString('pt-BR')}</p>
+                            <p className="font-medium">{contract.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                         </div>
                     </div>
                 </div>
@@ -269,7 +273,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         <TableRow key={os.id}>
                           <TableCell className="font-medium">{os.title}</TableCell>
                           <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
-                          <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR')}</TableCell>
+                          <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
                           <TableCell className="text-right">
                              <Button asChild variant="outline" size="sm">
                               <Link href={`/contracts/${contract.id}/os/${os.id}`}>
@@ -315,7 +319,7 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                         return (
                           <TableRow key={m.id}>
                             <TableCell className="font-medium">{serviceOrder?.title || m.serviceOrderId}</TableCell>
-                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR')}</TableCell>
+                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
                             <TableCell>{getItemName(m.contractItemId)}</TableCell>
                             <TableCell className="text-right">{m.measuredValue}</TableCell>
                             <TableCell>{m.notes}</TableCell>
@@ -362,8 +366,8 @@ export default function ContractDetails({ contract }: { contract: Contract }) {
                       invoices.map((inv) => (
                         <TableRow key={inv.id}>
                           <TableCell className="font-mono">{inv.id}</TableCell>
-                          <TableCell>{new Date(inv.date).toLocaleDateString('pt-BR')}</TableCell>
-                          <TableCell className="text-right">R$ {inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</TableCell>
+                          <TableCell>{new Date(inv.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
+                          <TableCell className="text-right">{inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</TableCell>
                           <TableCell>
                             <Select defaultValue={inv.status} onValueChange={(value: InvoiceStatus) => handleInvoiceStatusChange(inv.id, value)}>
                               <SelectTrigger className="w-[120px]">

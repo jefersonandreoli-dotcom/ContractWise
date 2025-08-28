@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Contract, Measurement, ServiceOrder } from '@/lib/types';
 import {
   Table,
@@ -16,38 +16,48 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { FilePlus, Package, BarChart, Zap, Check, Save } from 'lucide-react';
+import { FilePlus, Package, BarChart, Save } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 
-// NOTE: This component manages its own state for measurements.
-// In a real-world app, this state should be lifted or managed by a global state manager (like Zustand or Redux)
-// or fetched from the server and updated via API calls to ensure data consistency across the application.
-// For this prototype, we're passing a setter function (`onMeasurementsChange`) up to a parent, which is not ideal.
-
-export default function ServiceOrderDetails({ contract, serviceOrder: initialServiceOrder }: { contract: Contract, serviceOrder: ServiceOrder | null }) {
+// This component now receives the full list of measurements for the contract
+// and a callback to update it, centralizing the state.
+export default function ServiceOrderDetails({ 
+  contract, 
+  serviceOrder, 
+  allMeasurements,
+  onMeasurementsChange 
+}: { 
+  contract: Contract, 
+  serviceOrder: ServiceOrder | null,
+  allMeasurements: Measurement[],
+  onMeasurementsChange: (measurements: Measurement[]) => void;
+}) {
   const { toast } = useToast();
   
-  // Local state for measurements within this specific OS
-  const [measurements, setMeasurements] = useState<Measurement[]>([]);
-  const [serviceOrder, setServiceOrder] = useState<ServiceOrder | null>(initialServiceOrder);
+  // Local state for measurements specific to this OS, filtered from the global list
+  const [osMeasurements, setOsMeasurements] = useState<Measurement[]>([]);
 
   // State to hold the values from the input fields before they are saved
   const [pendingMeasurements, setPendingMeasurements] = useState<Record<string, { value: string, notes: string }>>({});
 
+  useEffect(() => {
+    if (serviceOrder) {
+      setOsMeasurements(allMeasurements.filter(m => m.serviceOrderId === serviceOrder.id));
+    }
+  }, [allMeasurements, serviceOrder]);
 
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
     contract.items.forEach(item => {
       balances.set(item.id, item.quantity);
     });
-    // In a real app, you'd also subtract measurements from OTHER service orders.
-    // For this prototype, we assume balances are only affected by measurements created on this page.
-    measurements.forEach(m => {
+    // Now it correctly subtracts all measurements from the contract
+    allMeasurements.forEach(m => {
       balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
     });
     return balances;
-  }, [contract.items, measurements]);
+  }, [contract.items, allMeasurements]);
 
   if (!serviceOrder) {
     return <p>Ordem de Serviço não encontrada.</p>;
@@ -72,12 +82,13 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
         return; // Skip if no valid value is entered
       }
 
-      const balance = itemBalances.get(itemId) || 0;
-      if (measuredValue > balance) {
+      // Calculate the balance *before* this new measurement
+      const currentBalance = itemBalances.get(itemId) || 0;
+      if (measuredValue > currentBalance) {
         toast({
           variant: 'destructive',
           title: `Valor Inválido para ${contract.items.find(i=>i.id===itemId)?.name}`,
-          description: `A medição (${measuredValue}) não pode ser maior que o saldo restante (${balance}).`,
+          description: `A medição (${measuredValue}) não pode ser maior que o saldo restante (${currentBalance}).`,
         });
         hasError = true;
         return;
@@ -96,7 +107,8 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
     if (hasError) return;
 
     if (newMeasurements.length > 0) {
-      setMeasurements(prev => [...prev, ...newMeasurements]);
+      const updatedMeasurements = [...allMeasurements, ...newMeasurements];
+      onMeasurementsChange(updatedMeasurements); // Call the callback to update the parent state
       setPendingMeasurements({}); // Clear inputs
       toast({
         title: 'Medições Salvas',
@@ -122,7 +134,7 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
             <p className="text-sm text-muted-foreground">{serviceOrder.description}</p>
             <div className="flex items-center gap-4 mt-2">
                 <Badge variant="outline" className="text-xs">
-                    Criada em: {new Date(serviceOrder.createdAt).toLocaleDateString('pt-BR')}
+                    Criada em: {new Date(serviceOrder.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
                     Status: {serviceOrder.status}
@@ -159,7 +171,6 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
                             <TableBody>
                                 {contract.items.map(item => {
                                 const balance = itemBalances.get(item.id) ?? item.quantity;
-                                const isMeasured = measurements.some(m => m.contractItemId === item.id);
                                 
                                 return (
                                     <TableRow key={item.id} className={balance <= 0 ? 'bg-gray-50' : ''}>
@@ -217,10 +228,10 @@ export default function ServiceOrderDetails({ contract, serviceOrder: initialSer
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {measurements.length > 0 ? (
-                                    measurements.map(m => (
+                                {osMeasurements.length > 0 ? (
+                                    osMeasurements.map(m => (
                                         <TableRow key={m.id}>
-                                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR')}</TableCell>
+                                            <TableCell>{new Date(m.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
                                             <TableCell>{getItemName(m.contractItemId)}</TableCell>
                                             <TableCell className="text-right">{m.measuredValue}</TableCell>
                                             <TableCell>{m.notes}</TableCell>
