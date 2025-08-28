@@ -134,8 +134,12 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   const handleAddServiceOrder = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+
+    const newOsNumber = serviceOrders.length + 1;
+    const newOsId = `OS-${String(newOsNumber).padStart(3, '0')}`;
+
     const newServiceOrder: ServiceOrder = {
-      id: `OS-${Date.now()}`,
+      id: newOsId,
       contractId: contract.id,
       title: formData.get('title') as string,
       description: formData.get('description') as string,
