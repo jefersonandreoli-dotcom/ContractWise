@@ -369,7 +369,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Nº Medição</TableHead>
+                      <TableHead>Nº da OS</TableHead>
                       <TableHead>Título</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Data Criação</TableHead>
@@ -380,7 +380,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                     {serviceOrders.length > 0 ? (
                       serviceOrders.map((os) => (
                         <TableRow key={os.id}>
-                           <TableCell className="font-mono">{os.measurementNumber ? String(os.measurementNumber).padStart(3, '0') : '-'}</TableCell>
+                           <TableCell className="font-mono">{os.id}</TableCell>
                           <TableCell className="font-medium">{os.title}</TableCell>
                           <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
                           <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
