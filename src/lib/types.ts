@@ -30,15 +30,6 @@ export interface Measurement {
   notes: string;
 }
 
-export type InvoiceStatus = 'Paid' | 'Pending' | 'Overdue';
-
-export interface Invoice {
-  id:string;
-  date: string;
-  amount: number;
-  status: InvoiceStatus;
-}
-
 export type ServiceOrderStatus = 'Aberta' | 'Em Andamento' | 'Concluída' | 'Cancelada';
 
 export interface ServiceOrder {

@@ -6,21 +6,17 @@ import {
   Calendar,
   FileText,
   DollarSign,
-  BarChart,
   FilePlus,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  ClipboardList,
-  Package,
-  ArrowRight,
-  Pencil,
   Check,
   AlertTriangle,
   PlusCircle,
   Book,
+  ClipboardList,
+  Package,
+  ArrowRight,
+  Pencil,
 } from 'lucide-react';
-import { Contract, Measurement, Invoice, InvoiceStatus, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
+import { Contract, Measurement, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -63,22 +59,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useSearchParams } from 'next/navigation';
 import { Checkbox } from './ui/checkbox';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-
-const statusIcons = {
-  Pago: <CheckCircle className="h-4 w-4 text-green-500" />,
-  Pendente: <Clock className="h-4 w-4 text-yellow-500" />,
-  Vencida: <AlertCircle className="h-4 w-4 text-red-500" />,
-};
-
-const invoiceStatusTranslations: Record<InvoiceStatus, string> = {
-  Paid: 'Pago',
-  Pending: 'Pendente',
-  Overdue: 'Vencida',
-};
 
 const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Aberta: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -105,7 +88,6 @@ interface ContractDetailsProps {
 export default function ContractDetails({ contract, serviceOrders, setServiceOrders, measurements, setMeasurements }: ContractDetailsProps) {
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isNewOsDialogOpen, setNewOsDialogOpen] = useState(false);
   const [isEditOsDialogOpen, setEditOsDialogOpen] = useState(false);
   const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
@@ -234,25 +216,6 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
     });
   };
 
-
-  const handleGenerateInvoice = () => {
-    const newInvoice: Invoice = {
-      id: `INV-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
-      amount: contract.value / 12, // Dummy logic
-      status: 'Pending',
-    };
-    setInvoices([newInvoice, ...invoices]);
-     toast({
-      title: 'Fatura Gerada',
-      description: `Fatura ${newInvoice.id} de R$${newInvoice.amount.toFixed(2)} criada.`,
-    });
-  };
-  
-  const handleInvoiceStatusChange = (invoiceId: string, newStatus: InvoiceStatus) => {
-    setInvoices(invoices.map(inv => inv.id === invoiceId ? { ...inv, status: newStatus } : inv));
-  };
-  
   const getItemName = (contractItemId: string) => {
     return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
   }
@@ -305,12 +268,11 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="service-orders">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
-            <TabsTrigger value="details">Detalhes</TabsTrigger>
-            <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
             <TabsTrigger value="measurements">Medições</TabsTrigger>
-            <TabsTrigger value="invoices">Faturas</TabsTrigger>
+            <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
+            <TabsTrigger value="details">Detalhes</TabsTrigger>
           </TabsList>
           
           {/* Service Orders Tab */}
@@ -620,79 +582,6 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                     Nenhum boletim de medição criado ainda.
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Invoices Tab */}
-          <TabsContent value="invoices" className="pt-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2"><DollarSign className="h-5 w-5" /> Faturas</CardTitle>
-                  <CardDescription>Gerencie cobranças e pagamentos.</CardDescription>
-                </div>
-                <Button onClick={handleGenerateInvoice}>
-                  <FilePlus className="mr-2 h-4 w-4" /> Gerar Fatura
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID da Fatura</TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead className="text-right">Valor</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {invoices.length > 0 ? (
-                      invoices.map((inv) => (
-                        <TableRow key={inv.id}>
-                          <TableCell className="font-mono">{inv.id}</TableCell>
-                          <TableCell>{new Date(inv.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
-                          <TableCell className="text-right">{inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</TableCell>
-                          <TableCell>
-                            <Select defaultValue={inv.status} onValueChange={(value: InvoiceStatus) => handleInvoiceStatusChange(inv.id, value)}>
-                              <SelectTrigger className="w-[120px]">
-                                <SelectValue>
-                                  <div className="flex items-center gap-2">
-                                    {statusIcons[invoiceStatusTranslations[inv.status]]}
-                                    <span className="capitalize">{invoiceStatusTranslations[inv.status]}</span>
-                                  </div>
-                                </SelectValue>
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Paid">
-                                  <div className="flex items-center gap-2">
-                                    {statusIcons.Pago} {invoiceStatusTranslations.Paid}
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="Pending">
-                                  <div className="flex items-center gap-2">
-                                    {statusIcons.Pendente} {invoiceStatusTranslations.Pending}
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="Overdue">
-                                  <div className="flex items-center gap-2">
-                                    {statusIcons.Vencida} {invoiceStatusTranslations.Overdue}
-                                  </div>
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center h-24">
-                          Nenhuma fatura gerada ainda.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
               </CardContent>
             </Card>
           </TabsContent>
