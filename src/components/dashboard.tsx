@@ -17,8 +17,8 @@ interface DashboardStats {
 }
 
 export default function Dashboard() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
   const { contracts, measurements, serviceOrders, loading, currentUser } = useData();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   
   const visibleContracts = useMemo(() => {
     if (!currentUser) return [];
@@ -101,7 +101,7 @@ export default function Dashboard() {
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="pb-2">
+          <CardContent>
             <div className="text-2xl font-bold">
               {stats.totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </div>
@@ -114,7 +114,7 @@ export default function Dashboard() {
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="pb-2">
+          <CardContent>
             <div className="text-2xl font-bold">+{stats.activeContracts}</div>
           </CardContent>
         </Card>
@@ -123,7 +123,7 @@ export default function Dashboard() {
             <CardTitle className="text-sm font-medium">Expirando em Breve</CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="pb-2">
+          <CardContent>
             <div className="text-2xl font-bold">+{stats.expiringSoonCount}</div>
           </CardContent>
         </Card>
@@ -134,7 +134,7 @@ export default function Dashboard() {
             </CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="pb-2">
+          <CardContent>
             <div className="text-2xl font-bold">0</div>
           </CardContent>
         </Card>
@@ -148,7 +148,7 @@ export default function Dashboard() {
             <OverviewChart />
           </CardContent>
         </Card>
-        <Card className="col-span-4 md:col-span-3">
+        <Card className="col-span-3">
           <CardHeader>
             <CardTitle>Contratos Ativos</CardTitle>
             <p className="text-sm text-muted-foreground">
