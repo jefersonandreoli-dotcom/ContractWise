@@ -69,15 +69,13 @@ export default function ServiceOrderDetails({
       balances.set(item.id, item.quantity);
     });
 
-    // Calculate balance based on all measurements EXCEPT those for the current OS,
-    // because those are editable.
-    const otherMeasurements = allContractMeasurements.filter(m => m.serviceOrderId !== serviceOrder?.id);
-    otherMeasurements.forEach(m => {
-      balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
+    // Calculate balance based on all measurements for the contract
+    allContractMeasurements.forEach(m => {
+        balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
     });
 
     return balances;
-  }, [contract.items, allContractMeasurements, serviceOrder]);
+  }, [contract.items, allContractMeasurements]);
 
   if (!serviceOrder) {
     return <p>Ordem de Serviço não encontrada.</p>;
@@ -115,7 +113,7 @@ export default function ServiceOrderDetails({
         return; // Skip if no value is entered and there was no previous measurement
       }
 
-      // Available balance for this item, including what was previously measured in this OS
+      // Available balance for this item, including what was previously measured IN THIS OS
       const availableBalance = (itemBalances.get(itemId) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
 
       if (measuredValue > availableBalance) {
