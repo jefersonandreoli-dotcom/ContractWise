@@ -105,6 +105,31 @@ export function useData() {
 
   const getContractById = useCallback((id: string) => contracts.find(c => c.id === id), [contracts]);
 
+  const deleteContract = (contractId: string) => {
+    // Find all related data first
+    const osToDelete = serviceOrders.filter(so => so.contractId === contractId);
+    const osIdsToDelete = new Set(osToDelete.map(os => os.id));
+    
+    // Filter out all related data
+    const remainingContracts = contracts.filter(c => c.id !== contractId);
+    const remainingServiceOrders = serviceOrders.filter(so => so.contractId !== contractId);
+    const remainingMeasurements = measurements.filter(m => !osIdsToDelete.has(m.serviceOrderId));
+    const remainingBulletins = bulletins.filter(b => b.contractId !== contractId);
+
+    // Update state
+    setContracts(remainingContracts);
+    setServiceOrders(remainingServiceOrders);
+    setMeasurements(remainingMeasurements);
+    setBulletins(remainingBulletins);
+
+    // Update localStorage
+    updateLocalStorage('contractwise-contracts', remainingContracts);
+    updateLocalStorage('contractwise-serviceOrders', remainingServiceOrders);
+    updateLocalStorage('contractwise-measurements', remainingMeasurements);
+    updateLocalStorage('contractwise-bulletins', remainingBulletins);
+  };
+
+
   // --------- Service Orders ---------
   const addServiceOrder = (newOrder: ServiceOrder) => {
       const updated = [newOrder, ...serviceOrders];
@@ -169,6 +194,7 @@ export function useData() {
     addContract,
     getContractById,
     updateContract,
+    deleteContract,
     addServiceOrder,
     updateServiceOrder,
     getServiceOrdersByContract,
