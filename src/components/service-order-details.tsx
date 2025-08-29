@@ -12,11 +12,10 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { FilePlus, Package, BarChart, Save } from 'lucide-react';
+import { FilePlus, Package, BarChart, Save, DollarSign } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { cn } from '@/lib/utils';
 import { useData } from '@/hooks/use-data';
@@ -90,6 +89,15 @@ export default function ServiceOrderDetails({
       [itemId]: { value, notes }
     }));
   };
+  
+  const formatCurrency = (value: number) => {
+     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  }
+  
+  const getItemUnitPrice = (itemId: string) => {
+    const item = contract.items.find(i => i.id === itemId);
+    return item ? item.materialCost + item.laborCost : 0;
+  }
 
   const handleSaveMeasurements = () => {
     if (!serviceOrder) return;
@@ -161,24 +169,35 @@ export default function ServiceOrderDetails({
     return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
   }
   
+  const totalOsValue = useMemo(() => {
+    return osMeasurements.reduce((total, measurement) => {
+      const unitPrice = getItemUnitPrice(measurement.contractItemId);
+      return total + (measurement.measuredValue * unitPrice);
+    }, 0);
+  }, [osMeasurements, contract.items]);
+  
+  
   return (
       <div className="space-y-6">
-        <div>
-            <h3 className="text-lg font-medium">{serviceOrder.title}</h3>
-            <p className="text-sm text-muted-foreground">{serviceOrder.description}</p>
-            <div className="flex items-center gap-4 mt-2">
-                <Badge variant="outline" className="text-xs">
-                    Criada em: {new Date(serviceOrder.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                    Status: {serviceOrder.status}
-                </Badge>
-                {serviceOrder.measurementNumber && (
-                  <Badge variant="secondary" className="text-xs">
-                    Nº Medição: {String(serviceOrder.measurementNumber).padStart(3, '0')}
-                  </Badge>
-                )}
+        <div className="flex justify-between items-start">
+            <div>
+                <h3 className="text-lg font-medium">{serviceOrder.title}</h3>
+                <p className="text-sm text-muted-foreground max-w-xl">{serviceOrder.description}</p>
+                <div className="flex items-center gap-4 mt-2">
+                    <Badge variant="outline" className="text-xs">
+                        Criada em: {new Date(serviceOrder.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
+                    </Badge>
+                    <Badge variant="outline" className="text-xs">
+                        Status: {serviceOrder.status}
+                    </Badge>
+                </div>
             </div>
+            <Card className="flex-shrink-0">
+                <CardHeader className="p-3">
+                    <CardDescription className="flex items-center gap-2 text-xs"><DollarSign className="h-3 w-3"/> Valor Total da OS</CardDescription>
+                    <CardTitle className="text-xl">{formatCurrency(totalOsValue)}</CardTitle>
+                </CardHeader>
+            </Card>
         </div>
 
         <Tabs defaultValue={canEdit ? 'add-measurement' : 'history'}>
@@ -205,16 +224,19 @@ export default function ServiceOrderDetails({
                               <TableHeader>
                                   <TableRow>
                                   <TableHead>Item</TableHead>
-                                  <TableHead className="w-[100px] text-right">Saldo Disponível</TableHead>
-                                  <TableHead className="w-[150px] text-right">Quantidade Executada</TableHead>
-                                  <TableHead className="w-[300px]">Notas da Medição</TableHead>
+                                  <TableHead className="w-[100px] text-right">Saldo Disp.</TableHead>
+                                  <TableHead className="w-[150px] text-right">Qtde. Executada</TableHead>
+                                  <TableHead className="w-[250px]">Notas da Medição</TableHead>
+                                  <TableHead className="w-[120px] text-right">Subtotal</TableHead>
                                   </TableRow>
                               </TableHeader>
                               <TableBody>
                                   {contract.items.map(item => {
                                   const existingMeasurement = osMeasurements.find(m => m.contractItemId === item.id);
                                   const balance = (itemBalances.get(item.id) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
-                                  
+                                  const pendingValue = parseFloat(pendingMeasurements[item.id]?.value) || 0;
+                                  const subtotal = pendingValue * getItemUnitPrice(item.id);
+
                                   return (
                                       <TableRow key={item.id} className={balance <= 0 && !existingMeasurement ? 'bg-gray-50 opacity-50' : ''}>
                                           <TableCell className="font-medium">{item.name}</TableCell>
@@ -240,6 +262,7 @@ export default function ServiceOrderDetails({
                                                   disabled={balance <= 0 && !existingMeasurement}
                                               />
                                           </TableCell>
+                                          <TableCell className="text-right font-mono">{formatCurrency(subtotal)}</TableCell>
                                       </TableRow>
                                   );
                                   })}
@@ -267,23 +290,29 @@ export default function ServiceOrderDetails({
                                 <TableRow>
                                 <TableHead>Data</TableHead>
                                 <TableHead>Item Medido</TableHead>
-                                <TableHead className="text-right">Valor Medido</TableHead>
                                 <TableHead>Notas</TableHead>
+                                <TableHead className="text-right">Qtde. Medida</TableHead>
+                                <TableHead className="text-right">Valor Medido</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {osMeasurements.length > 0 ? (
-                                    osMeasurements.map(m => (
+                                    osMeasurements.map(m => {
+                                      const unitPrice = getItemUnitPrice(m.contractItemId);
+                                      const measuredValue = m.measuredValue * unitPrice;
+                                      return (
                                         <TableRow key={m.id}>
                                             <TableCell>{new Date(m.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
-                                            <TableCell>{getItemName(m.contractItemId)}</TableCell>
+                                            <TableCell className="font-medium">{getItemName(m.contractItemId)}</TableCell>
+                                            <TableCell className="text-muted-foreground">{m.notes}</TableCell>
                                             <TableCell className="text-right">{m.measuredValue}</TableCell>
-                                            <TableCell>{m.notes}</TableCell>
+                                            <TableCell className="text-right font-semibold">{formatCurrency(measuredValue)}</TableCell>
                                         </TableRow>
-                                    ))
+                                    )
+                                    })
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center">Nenhuma medição registrada para esta OS ainda.</TableCell>
+                                        <TableCell colSpan={5} className="h-24 text-center">Nenhuma medição registrada para esta OS ainda.</TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>
