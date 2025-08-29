@@ -358,12 +358,11 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                                       <AlertDialogDescription>
                                         A OS "{os.title}" será marcada como "Concluída" e poderá ser incluída em um boletim de medição.
                                         Após a finalização, não será mais possível adicionar novas medições a ela.
-                                        <br/><br/>
-                                        <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md">
-                                          <AlertTriangle className="h-5 w-5" />
-                                          <span>Esta ação não poderá ser desfeita.</span>
-                                        </div>
                                       </AlertDialogDescription>
+                                      <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md mt-4">
+                                        <AlertTriangle className="h-5 w-5" />
+                                        <span>Esta ação não poderá ser desfeita.</span>
+                                      </div>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -417,7 +416,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                 </div>
                  <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos & Condições</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos &amp; Condições</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
