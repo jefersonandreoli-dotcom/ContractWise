@@ -17,8 +17,9 @@ import {
   Pencil,
   Users,
   Shield,
+  BadgeCheck,
 } from 'lucide-react';
-import { Contract, Measurement, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
+import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -64,6 +65,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from './ui/checkbox';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { useData } from '@/hooks/use-data';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Aberta: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -97,6 +99,7 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
     getMeasurementsByContract,
     getServiceOrdersByContract,
     getBulletinsByContract,
+    updateContract,
     loading
   } = useData();
 
@@ -115,6 +118,8 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
     if (!currentUser) return false;
     return ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
   }, [currentUser]);
+
+  const isAdmin = useMemo(() => currentUser?.role === 'ADM', [currentUser]);
 
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
@@ -235,6 +240,17 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
      toast({ title: 'Sucesso', description: `Boletim de medição "${name}" criado.` });
   };
   
+  const handleStatusChange = (newStatus: ContractStatus) => {
+    if (contract.status === newStatus) return;
+
+    updateContract({ ...contract, status: newStatus });
+
+    toast({
+      title: 'Status do Contrato Atualizado',
+      description: `O status do contrato foi alterado para "${newStatus}".`,
+    });
+  };
+  
   const availableOsForBulletin = contractServiceOrders.filter(os => 
     os.status === 'Concluída' && !contractBulletins.some(b => b.serviceOrderIds.includes(os.id))
   );
@@ -242,8 +258,15 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">{contract.title}</CardTitle>
-        <CardDescription>{contract.client.name}</CardDescription>
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle className="text-2xl">{contract.title}</CardTitle>
+            <CardDescription>{contract.client.name}</CardDescription>
+          </div>
+           <Badge variant={contract.status === 'Ativo' ? 'default' : 'secondary'}>
+             {contract.status}
+           </Badge>
+        </div>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="service-orders">
@@ -368,29 +391,51 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
           {/* Details Tab */}
           <TabsContent value="details" className="pt-6">
             <div className="grid gap-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                    <div className="flex items-center gap-2">
-                        <Calendar className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-muted-foreground">Data de Início</p>
-                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Informações Gerais</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-y-6 gap-x-4 text-sm">
+                      <div className="flex items-start gap-2">
+                          <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                          <div>
+                              <p className="text-muted-foreground">Data de Início</p>
+                              <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                          </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                          <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                          <div>
+                              <p className="text-muted-foreground">Data de Fim</p>
+                              <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                          </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                          <DollarSign className="h-5 w-5 text-muted-foreground mt-0.5" />
+                          <div>
+                              <p className="text-muted-foreground">Valor do Contrato</p>
+                              <p className="font-medium">{formatCurrency(contract.value)}</p>
+                          </div>
+                      </div>
+                      {isAdmin && (
+                        <div className="flex items-start gap-2">
+                          <BadgeCheck className="h-5 w-5 text-muted-foreground mt-0.5" />
+                            <div>
+                                <p className="text-muted-foreground">Status do Contrato</p>
+                                <Select value={contract.status} onValueChange={(value: ContractStatus) => handleStatusChange(value)}>
+                                  <SelectTrigger className="w-[180px] h-9 mt-1">
+                                    <SelectValue placeholder="Alterar status" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="Ativo">Ativo</SelectItem>
+                                    <SelectItem value="Inativo">Inativo</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                            </div>
                         </div>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <Calendar className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-muted-foreground">Data de Fim</p>
-                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <DollarSign className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-muted-foreground">Valor do Contrato</p>
-                            <p className="font-medium">{formatCurrency(contract.value)}</p>
-                        </div>
-                    </div>
-                </div>
+                      )}
+                  </CardContent>
+                </Card>
                  <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos &amp; Condições</CardTitle>

@@ -97,6 +97,12 @@ export function useData() {
     updateLocalStorage('contractwise-contracts', updated);
   };
   
+  const updateContract = (updatedContract: Contract) => {
+    const updated = contracts.map(c => c.id === updatedContract.id ? updatedContract : c);
+    setContracts(updated);
+    updateLocalStorage('contractwise-contracts', updated);
+  };
+
   const getContractById = useCallback((id: string) => contracts.find(c => c.id === id), [contracts]);
 
   // --------- Service Orders ---------
@@ -162,6 +168,7 @@ export function useData() {
     setCurrentUserId,
     addContract,
     getContractById,
+    updateContract,
     addServiceOrder,
     updateServiceOrder,
     getServiceOrdersByContract,
