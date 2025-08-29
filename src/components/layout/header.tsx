@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {
-  FileText,
+  Home,
   PlusCircle,
   User,
   Settings,
@@ -36,7 +36,7 @@ export default function Header() {
       <div className="container flex h-14 max-w-screen-2xl items-center">
         <div className="mr-4 flex">
           <Link href="/" className="mr-6 flex items-center space-x-2">
-            <FileText className="h-6 w-6 text-primary" />
+            <Home className="h-6 w-6 text-primary" />
             <span className="font-bold sm:inline-block">A1 - Gestão de Contratos</span>
           </Link>
         </div>
