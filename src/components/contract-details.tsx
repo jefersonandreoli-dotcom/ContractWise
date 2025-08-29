@@ -146,7 +146,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       sei: contract.sei,
       startDate: contract.startDate,
       endDate: contract.endDate,
-      terms: contract.terms,
+      terms: contract.terms || '',
       section: contract.section,
     },
   });
