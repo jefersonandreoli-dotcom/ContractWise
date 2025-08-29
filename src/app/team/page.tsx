@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import { useData } from '@/hooks/use-data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Upload } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { User, UserRole } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -42,6 +42,7 @@ const userSchema = z.object({
   email: z.string().email('O email é inválido.'),
   role: z.enum(['ADM', 'Chefe de Serviço', 'Gestor'], { required_error: 'O cargo é obrigatório.'}),
   section: z.string().optional(),
+  avatarUrl: z.string().optional(),
 }).refine(data => {
     if (data.role === 'Chefe de Serviço' && !data.section) {
         return false;
@@ -78,8 +79,11 @@ export default function TeamPage() {
   
   const [isFormOpen, setFormOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | undefined>(undefined);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { control, handleSubmit, register, reset, watch, formState: { errors } } = useForm<UserFormValues>({
+
+  const { control, handleSubmit, register, reset, watch, setValue, formState: { errors } } = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
   });
 
@@ -88,9 +92,11 @@ export default function TeamPage() {
   const openForm = (user: User | null = null) => {
     setUserToEdit(user);
     if (user) {
-      reset({ name: user.name, email: user.email, role: user.role, section: user.section });
+      reset({ name: user.name, email: user.email, role: user.role, section: user.section, avatarUrl: user.avatarUrl });
+      setAvatarPreview(user.avatarUrl);
     } else {
-      reset({ name: '', email: '', role: undefined, section: '' });
+      reset({ name: '', email: '', role: undefined, section: '', avatarUrl: '' });
+      setAvatarPreview(undefined);
     }
     setFormOpen(true);
   }
@@ -99,20 +105,36 @@ export default function TeamPage() {
     deleteUser(userId);
     toast({ title: "Colaborador Excluído", description: "O usuário foi removido do sistema." });
   }
+  
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUrl = reader.result as string;
+        setAvatarPreview(dataUrl);
+        setValue('avatarUrl', dataUrl, { shouldValidate: true });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   const onSubmit = (data: UserFormValues) => {
+    const avatarUrl = data.avatarUrl || userToEdit?.avatarUrl || `https://i.pravatar.cc/150?u=user-${Date.now()}`;
     if (userToEdit) { // Editing
-      updateUser({ ...userToEdit, ...data });
+      updateUser({ ...userToEdit, ...data, avatarUrl });
       toast({ title: "Colaborador Atualizado", description: "As informações foram salvas." });
     } else { // Adding
       addUser({ 
         id: `user-${Date.now()}`,
-        avatarUrl: `https://i.pravatar.cc/150?u=user-${Date.now()}`,
-        ...data 
+        ...data,
+        avatarUrl, 
       });
       toast({ title: "Colaborador Adicionado", description: "O novo usuário foi criado." });
     }
     setFormOpen(false);
+    setAvatarPreview(undefined);
   }
   
   const serviceChiefs = useMemo(() => users.filter(u => u.role === 'Chefe de Serviço'), [users]);
@@ -204,6 +226,30 @@ export default function TeamPage() {
             <DialogDescription>{userToEdit ? 'Atualize as informações abaixo.' : 'Preencha os dados do novo colaborador.'}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div className="flex flex-col items-center gap-4">
+                  <div className="relative group">
+                    <Avatar className="h-24 w-24">
+                        <AvatarImage src={avatarPreview} alt={userToEdit?.name || 'Novo usuário'} />
+                        <AvatarFallback className="text-3xl">{userToEdit?.name.charAt(0) || '?'}</AvatarFallback>
+                    </Avatar>
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black/50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 rounded-full transition-opacity">
+                      <Upload className="h-8 w-8"/>
+                    </button>
+                  </div>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept="image/png, image/jpeg, image/gif"
+                    onChange={handleAvatarChange}
+                  />
+                  <Controller
+                    name="avatarUrl"
+                    control={control}
+                    render={({ field }) => <input type="hidden" {...field} />}
+                  />
+              </div>
+
               <div className="space-y-2">
                   <Label htmlFor="name">Nome Completo</Label>
                   <Input id="name" {...register('name')} />
