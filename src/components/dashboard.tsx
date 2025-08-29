@@ -103,17 +103,14 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Valor Total dos Contratos
+              Valor Total
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-2">
             <div className="text-2xl font-bold">
               {stats.totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Soma dos contratos ativos visíveis
-            </p>
           </CardContent>
         </Card>
         <Card>
@@ -123,11 +120,8 @@ export default function Dashboard() {
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-2">
             <div className="text-2xl font-bold">+{stats.activeContracts}</div>
-            <p className="text-xs text-muted-foreground">
-              Número de contratos visíveis
-            </p>
           </CardContent>
         </Card>
          <Card>
@@ -135,11 +129,8 @@ export default function Dashboard() {
             <CardTitle className="text-sm font-medium">Expirando em Breve</CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-2">
             <div className="text-2xl font-bold">+{stats.expiringSoonCount}</div>
-            <p className="text-xs text-muted-foreground">
-              Contratos terminando nos próximos 30 dias
-            </p>
           </CardContent>
         </Card>
         <Card>
@@ -149,11 +140,8 @@ export default function Dashboard() {
             </CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">+{stats.recentMeasurementsValue}</div>
-            <p className="text-xs text-muted-foreground">
-              Medições registradas este mês
-            </p>
+          <CardContent className="pb-2">
+            <div className="text-2xl font-bold">0</div>
           </CardContent>
         </Card>
       </div>
