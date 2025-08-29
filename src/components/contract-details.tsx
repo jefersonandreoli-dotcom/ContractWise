@@ -304,88 +304,15 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
         <CardDescription>{contract.client.name}</CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="details">
+        <Tabs defaultValue="service-orders">
           <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
             <TabsTrigger value="details">Detalhes</TabsTrigger>
             <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
-            <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
             <TabsTrigger value="measurements">Medições</TabsTrigger>
             <TabsTrigger value="invoices">Faturas</TabsTrigger>
           </TabsList>
-
-          {/* Details Tab */}
-          <TabsContent value="details" className="pt-6">
-            <div className="grid gap-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                    <div className="flex items-center gap-2">
-                        <Calendar className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-muted-foreground">Data de Início</p>
-                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <Calendar className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-muted-foreground">Data de Fim</p>
-                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <DollarSign className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-muted-foreground">Valor do Contrato</p>
-                            <p className="font-medium">{contract.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
-                        </div>
-                    </div>
-                </div>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos & Condições</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
-                    </CardContent>
-                </Card>
-            </div>
-          </TabsContent>
-
-          {/* Contract Items Tab */}
-          <TabsContent value="contract-items" className="pt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5" /> Itens do Contrato</CardTitle>
-                <CardDescription>Itens e serviços quantificáveis incluídos no contrato. Os saldos são atualizados por todas as medições.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Quantidade Contratada</TableHead>
-                      <TableHead className="text-right">Saldo Restante</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {contract.items.length > 0 ? (
-                      contract.items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="font-medium">{item.name}</TableCell>
-                          <TableCell className="text-right">{item.quantity}</TableCell>
-                          <TableCell className="text-right font-bold">{itemBalances.get(item.id) ?? item.quantity}</TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={3} className="text-center h-24">Nenhum item registrado para este contrato.</TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
+          
           {/* Service Orders Tab */}
           <TabsContent value="service-orders" className="pt-6">
             <Card>
@@ -488,6 +415,79 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                     ) : (
                       <TableRow>
                         <TableCell colSpan={5} className="text-center h-24">Nenhuma Ordem de Serviço registrada.</TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Details Tab */}
+          <TabsContent value="details" className="pt-6">
+            <div className="grid gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <div className="flex items-center gap-2">
+                        <Calendar className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <p className="text-muted-foreground">Data de Início</p>
+                            <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                        </div>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <Calendar className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <p className="text-muted-foreground">Data de Fim</p>
+                            <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                        </div>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <DollarSign className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <p className="text-muted-foreground">Valor do Contrato</p>
+                            <p className="font-medium">{contract.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                        </div>
+                    </div>
+                </div>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos & Condições</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
+                    </CardContent>
+                </Card>
+            </div>
+          </TabsContent>
+
+          {/* Contract Items Tab */}
+          <TabsContent value="contract-items" className="pt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5" /> Itens do Contrato</CardTitle>
+                <CardDescription>Itens e serviços quantificáveis incluídos no contrato. Os saldos são atualizados por todas as medições.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Item</TableHead>
+                      <TableHead className="text-right">Quantidade Contratada</TableHead>
+                      <TableHead className="text-right">Saldo Restante</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {contract.items.length > 0 ? (
+                      contract.items.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell className="text-right">{item.quantity}</TableCell>
+                          <TableCell className="text-right font-bold">{itemBalances.get(item.id) ?? item.quantity}</TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center h-24">Nenhum item registrado para este contrato.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
