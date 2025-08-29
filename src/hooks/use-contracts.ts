@@ -10,15 +10,10 @@ const CONTRACTS_STORAGE_KEY = 'contractwise-contracts';
 const getInitialContracts = (): Contract[] => {
   // This code only runs on the client.
   try {
-    const storedContracts = localStorage.getItem(CONTRACTS_STORAGE_KEY);
-    // If there are stored contracts, parse and return them.
-    if (storedContracts) {
-      return JSON.parse(storedContracts);
-    } else {
-      // If no contracts are stored, initialize localStorage with the empty list from data.ts
-      localStorage.setItem(CONTRACTS_STORAGE_KEY, JSON.stringify(initialContracts));
-      return initialContracts;
-    }
+    // Forcibly initialize from the data file to ensure a clean state,
+    // ignoring any previously stored data in localStorage on first load.
+    localStorage.setItem(CONTRACTS_STORAGE_KEY, JSON.stringify(initialContracts));
+    return initialContracts;
   } catch (error) {
     console.error("Failed to access localStorage. Using initial data as fallback.", error);
     // Fallback to the initial data if localStorage is unavailable.
