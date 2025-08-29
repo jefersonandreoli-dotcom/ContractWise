@@ -37,6 +37,7 @@ function ContractPageContent() {
     return <ContractDetailsLoader />;
   }
 
+  // Pass contract as a prop instead of relying on a potentially stale closure value.
   return (
     <div className="container mx-auto py-10">
       <ContractDetails

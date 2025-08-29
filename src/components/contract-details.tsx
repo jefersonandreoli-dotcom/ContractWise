@@ -22,6 +22,9 @@ import {
   Hash,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem } from '@/lib/types';
 import {
   Card,
@@ -78,11 +81,25 @@ const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
 };
 
 
+const contractEditSchema = z.object({
+  title: z.string().min(1, 'O título é obrigatório.'),
+  clientName: z.string().min(1, 'O nome do cliente é obrigatório.'),
+  pac: z.string().min(1, 'O PAC é obrigatório.'),
+  sei: z.string().min(1, 'O Nº SEI é obrigatório.'),
+  startDate: z.string().min(1, 'A data de início é obrigatória.'),
+  endDate: z.string().min(1, 'A data de fim é obrigatória.'),
+  terms: z.string().optional(),
+  section: z.string().min(1, 'A seção é obrigatória.'),
+});
+
+type ContractEditFormValues = z.infer<typeof contractEditSchema>;
+
+
 interface ContractDetailsProps {
   contract: Contract;
 }
 
-export default function ContractDetails({ contract }: ContractDetailsProps) {
+export default function ContractDetails({ contract: initialContract }: ContractDetailsProps) {
   const { toast } = useToast();
   const {
     serviceOrders,
@@ -97,15 +114,42 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
     getServiceOrdersByContract,
     getBulletinsByContract,
     updateContract,
-    loading
+    getContractById,
   } = useData();
+  
+  // Use state to manage the contract details, so it can be updated after editing
+  const [contract, setContract] = useState(initialContract);
+  
+  useEffect(() => {
+      const updatedContract = getContractById(initialContract.id);
+      if (updatedContract) {
+          setContract(updatedContract);
+      }
+  }, [initialContract, getContractById, bulletins, measurements, serviceOrders]);
+
 
   const [isNewOsDialogOpen, setNewOsDialogOpen] = useState(false);
   const [isEditOsDialogOpen, setEditOsDialogOpen] = useState(false);
+  const [isEditContractDialogOpen, setEditContractDialogOpen] = useState(false);
   const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
   
   const [isNewBulletinDialogOpen, setNewBulletinDialogOpen] = useState(false);
   const [selectedOsForBulletin, setSelectedOsForBulletin] = useState<Record<string, boolean>>({});
+  const [selectedManagers, setSelectedManagers] = useState<string[]>(contract.managerIds);
+
+  const { control, handleSubmit, register, formState: { errors } } = useForm<ContractEditFormValues>({
+    resolver: zodResolver(contractEditSchema),
+    defaultValues: {
+      title: contract.title,
+      clientName: contract.client.name,
+      pac: contract.pac,
+      sei: contract.sei,
+      startDate: contract.startDate,
+      endDate: contract.endDate,
+      terms: contract.terms,
+      section: contract.section,
+    },
+  });
 
   const contractServiceOrders = useMemo(() => getServiceOrdersByContract(contract.id), [serviceOrders, contract.id, getServiceOrdersByContract]);
   const contractMeasurements = useMemo(() => getMeasurementsByContract(contract.id), [measurements, contract.id, getMeasurementsByContract]);
@@ -172,6 +216,28 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
       description: `A OS "${updatedServiceOrder.title}" foi atualizada.`,
     });
   };
+  
+  const handleEditContract = (data: ContractEditFormValues) => {
+    const updatedContract: Contract = {
+        ...contract,
+        title: data.title,
+        client: { ...contract.client, name: data.clientName },
+        pac: data.pac,
+        sei: data.sei,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        terms: data.terms || '',
+        section: data.section,
+        managerIds: selectedManagers,
+    };
+
+    updateContract(updatedContract);
+    setEditContractDialogOpen(false);
+    toast({
+        title: "Contrato Atualizado",
+        description: "As informações do contrato foram salvas com sucesso.",
+    });
+};
 
   const openEditDialog = (os: ServiceOrder) => {
     setOsToEdit(os);
@@ -358,6 +424,9 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
     os.status === 'Concluída' && !contractBulletins.some(b => b.serviceOrderIds.includes(os.id))
   );
 
+  const availableSections = Array.from(new Set(users.filter(u => u.role === 'Chefe de Serviço').map(u => u.section)));
+  const availableManagers = users.filter(u => u.role === 'Gestor');
+
   return (
     <Card>
       <CardHeader>
@@ -495,8 +564,105 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
           <TabsContent value="details" className="pt-6">
             <div className="grid gap-6">
                 <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Informações Gerais</CardTitle>
+                   <CardHeader className="flex flex-row items-center justify-between">
+                     <CardTitle className="text-lg">Informações Gerais</CardTitle>
+                      {isAdmin && (
+                        <Dialog open={isEditContractDialogOpen} onOpenChange={setEditContractDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" size="sm"><Pencil className="mr-2 h-4 w-4" /> Editar</Button>
+                          </DialogTrigger>
+                          <DialogContent className="sm:max-w-2xl">
+                             <form onSubmit={handleSubmit(handleEditContract)}>
+                                <DialogHeader>
+                                  <DialogTitle>Editar Contrato</DialogTitle>
+                                  <DialogDescription>
+                                    Altere as informações gerais do contrato.
+                                  </DialogDescription>
+                                </DialogHeader>
+                                <div className="py-4 space-y-6">
+                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                      <div className="space-y-2">
+                                        <Label htmlFor="title">Título do Contrato</Label>
+                                        <Controller name="title" control={control} render={({ field }) => <Input id="title" {...field} />} />
+                                        {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor="clientName">Nome do Cliente</Label>
+                                        <Controller name="clientName" control={control} render={({ field }) => <Input id="clientName" {...field} />} />
+                                        {errors.clientName && <p className="text-sm text-destructive">{errors.clientName.message}</p>}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor="pac">PAC</Label>
+                                        <Controller name="pac" control={control} render={({ field }) => <Input id="pac" {...field} />} />
+                                        {errors.pac && <p className="text-sm text-destructive">{errors.pac.message}</p>}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor="sei">Nº SEI</Label>
+                                        <Controller name="sei" control={control} render={({ field }) => <Input id="sei" {...field} />} />
+                                        {errors.sei && <p className="text-sm text-destructive">{errors.sei.message}</p>}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor="startDate">Data de Início</Label>
+                                        <Controller name="startDate" control={control} render={({ field }) => <Input id="startDate" type="date" {...field} />} />
+                                        {errors.startDate && <p className="text-sm text-destructive">{errors.startDate.message}</p>}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor="endDate">Data de Fim</Label>
+                                        <Controller name="endDate" control={control} render={({ field }) => <Input id="endDate" type="date" {...field} />} />
+                                        {errors.endDate && <p className="text-sm text-destructive">{errors.endDate.message}</p>}
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor="section">Seção Responsável</Label>
+                                        <Controller name="section" control={control} render={({ field }) => (
+                                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <SelectTrigger id="section"><SelectValue placeholder="Selecione a seção" /></SelectTrigger>
+                                            <SelectContent>
+                                              {availableSections.map(section => (<SelectItem key={section} value={section}>{section}</SelectItem>))}
+                                            </SelectContent>
+                                          </Select>
+                                        )} />
+                                        {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
+                                      </div>
+                                      <div className="md:col-span-2 space-y-2">
+                                        <Label htmlFor="terms">Termos e Condições</Label>
+                                        <Controller name="terms" control={control} render={({ field }) => (<Textarea id="terms" placeholder="Descreva os termos..." {...field} />)} />
+                                      </div>
+                                    </div>
+
+                                    <Card>
+                                      <CardHeader>
+                                        <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5"/> Gestores do Contrato</CardTitle>
+                                        <CardDescription>Selecione os gestores que terão acesso a este contrato.</CardDescription>
+                                      </CardHeader>
+                                      <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                        {availableManagers.map(manager => (
+                                          <div key={manager.id} className="flex items-center space-x-2">
+                                            <Checkbox 
+                                              id={`edit-manager-${manager.id}`}
+                                              checked={selectedManagers.includes(manager.id)}
+                                              onCheckedChange={(checked) => {
+                                                  setSelectedManagers(prev => 
+                                                    checked 
+                                                      ? [...prev, manager.id] 
+                                                      : prev.filter(id => id !== manager.id)
+                                                  );
+                                              }}
+                                            />
+                                            <Label htmlFor={`edit-manager-${manager.id}`} className="font-normal">{manager.name}</Label>
+                                          </div>
+                                        ))}
+                                      </CardContent>
+                                    </Card>
+
+                                </div>
+                                <DialogFooter>
+                                  <Button type="button" variant="outline" onClick={() => setEditContractDialogOpen(false)}>Cancelar</Button>
+                                  <Button type="submit">Salvar Alterações</Button>
+                                </DialogFooter>
+                              </form>
+                           </DialogContent>
+                        </Dialog>
+                      )}
                   </CardHeader>
                   <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-y-6 gap-x-4 text-sm">
                        <div className="flex items-start gap-2">
