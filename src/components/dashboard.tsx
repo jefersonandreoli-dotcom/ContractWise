@@ -5,7 +5,8 @@ import { Activity, DollarSign, FileText, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
-import { contracts } from '@/lib/data';
+import { useContracts } from '@/hooks/use-contracts';
+import { Skeleton } from './ui/skeleton';
 
 interface DashboardStats {
   totalValue: number;
@@ -15,35 +16,45 @@ interface DashboardStats {
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const { contracts, loading } = useContracts();
 
   useEffect(() => {
-    const activeContracts = contracts.filter((c) => c.status === 'Active');
-    const totalValue = activeContracts.reduce((sum, c) => sum + c.value, 0);
+    if (!loading) {
+      const activeContracts = contracts.filter((c) => c.status === 'Active');
+      const totalValue = activeContracts.reduce((sum, c) => sum + c.value, 0);
 
-    const expiringSoonCount = activeContracts.filter((c) => {
-      const endDate = new Date(c.endDate);
-      const today = new Date();
-      const diffTime = endDate.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays > 0 && diffDays <= 30;
-    }).length;
+      const expiringSoonCount = activeContracts.filter((c) => {
+        const endDate = new Date(c.endDate);
+        const today = new Date();
+        const diffTime = endDate.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays > 0 && diffDays <= 30;
+      }).length;
 
-    setStats({
-      totalValue,
-      activeContracts: activeContracts.length,
-      expiringSoonCount,
-    });
-  }, []);
+      setStats({
+        totalValue,
+        activeContracts: activeContracts.length,
+        expiringSoonCount,
+      });
+    }
+  }, [contracts, loading]);
 
-  if (!stats) {
-    // Render a loading state or placeholders
+  if (loading || !stats) {
     return (
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="flex items-center justify-between space-y-2">
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
         </div>
-        {/* You can add skeleton loaders here for a better UX */}
-        <div>Carregando dashboard...</div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+           <Card><CardHeader><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+          <Card className="col-span-4"><CardHeader><CardTitle>Visão Geral</CardTitle></CardHeader><CardContent className="pl-2"><Skeleton className="h-[250px] w-full" /></CardContent></Card>
+          <Card className="col-span-4 md:col-span-3"><CardHeader><CardTitle>Contratos Recentes</CardTitle></CardHeader><CardContent><div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div></CardContent></Card>
+        </div>
       </div>
     );
   }

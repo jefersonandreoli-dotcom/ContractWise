@@ -1,11 +1,11 @@
 'use client';
 
-import { Suspense, useState } from 'react';
-import { contracts } from '@/lib/data';
+import { Suspense, useEffect, useState } from 'react';
 import ContractDetails from '@/components/contract-details';
 import { notFound, useParams } from 'next/navigation';
-import { Measurement, ServiceOrder } from '@/lib/types';
+import { Contract, Measurement, ServiceOrder } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useContracts } from '@/hooks/use-contracts';
 
 function ContractDetailsLoader() {
   return (
@@ -17,13 +17,26 @@ function ContractDetailsLoader() {
 }
 
 function ContractPageContent() {
-  const params = useParams() as { id: string }; // Use hook for client components
-  const contract = contracts.find((c) => c.id === params.id);
+  const params = useParams() as { id: string };
+  const { getContractById, loading } = useContracts();
+  const [contract, setContract] = useState<Contract | null>(null);
+
   const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
 
-  if (!contract) {
-    notFound();
+  useEffect(() => {
+    if (!loading) {
+      const foundContract = getContractById(params.id);
+      if (foundContract) {
+        setContract(foundContract);
+      } else {
+        notFound();
+      }
+    }
+  }, [params.id, getContractById, loading]);
+
+  if (loading || !contract) {
+    return <ContractDetailsLoader />;
   }
 
   return (

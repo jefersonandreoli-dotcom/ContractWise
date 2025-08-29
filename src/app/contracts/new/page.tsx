@@ -21,7 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Contract, ContractItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { contracts } from '@/lib/data';
+import { useContracts } from '@/hooks/use-contracts';
 import { UploadCloud, File, X, Trash2 } from 'lucide-react';
 import {
   Table,
@@ -45,6 +45,7 @@ type ContractFormValues = z.infer<typeof contractSchema>;
 export default function NewContractPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addContract, contracts } = useContracts();
   const [items, setItems] = useState<ContractItem[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const {
@@ -146,8 +147,7 @@ export default function NewContractPage() {
       items: items,
     };
 
-    // In a real app, this would be an API call
-    contracts.unshift(newContract);
+    addContract(newContract);
     
     toast({
       title: 'Contrato Criado com Sucesso',

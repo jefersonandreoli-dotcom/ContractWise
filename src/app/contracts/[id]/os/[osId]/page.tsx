@@ -1,21 +1,24 @@
 'use client';
 
-import { contracts } from "@/lib/data";
 import ServiceOrderDetails from "@/components/service-order-details";
 import { notFound, useSearchParams, useRouter, useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { Measurement, ServiceOrder } from "@/lib/types";
+import { Contract, Measurement, ServiceOrder } from "@/lib/types";
 import { useEffect, useState } from "react";
+import { useContracts } from "@/hooks/use-contracts";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
 export default function ServiceOrderPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams() as { id: string, osId: string }; 
-  const contract = contracts.find((c) => c.id === params.id);
+  const { getContractById, loading: contractsLoading } = useContracts();
+  
+  const [contract, setContract] = useState<Contract | null>(null);
 
   const serviceOrdersParam = searchParams.get('serviceOrders');
   const measurementsParam = searchParams.get('measurements');
@@ -24,6 +27,17 @@ export default function ServiceOrderPage() {
   const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [serviceOrder, setServiceOrder] = useState<ServiceOrder | null>(null);
+
+  useEffect(() => {
+    if (!contractsLoading) {
+      const foundContract = getContractById(params.id);
+       if (foundContract) {
+        setContract(foundContract);
+      } else {
+        notFound();
+      }
+    }
+  }, [params.id, getContractById, contractsLoading]);
 
   useEffect(() => {
     let allSOs: ServiceOrder[] = [];
@@ -58,8 +72,8 @@ export default function ServiceOrderPage() {
   }, [serviceOrdersParam, measurementsParam, params.osId]);
   
 
-  if (!contract) {
-    notFound();
+  if (contractsLoading || !contract) {
+    return <div className="container mx-auto py-10"><Skeleton className="h-screen w-full" /></div>;
   }
   
   const handleMeasurementsChange = (newMeasurements: Measurement[]) => {
