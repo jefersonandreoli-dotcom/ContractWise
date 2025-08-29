@@ -34,6 +34,10 @@ export default function Dashboard() {
         return [];
     }
   }, [contracts, currentUser]);
+  
+  const activeVisibleContracts = useMemo(() => {
+    return visibleContracts.filter(c => c.status === 'Ativo');
+  }, [visibleContracts]);
 
 
   useEffect(() => {
@@ -84,7 +88,7 @@ export default function Dashboard() {
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           <Card className="col-span-4"><CardHeader><CardTitle>Visão Geral</CardTitle></CardHeader><CardContent className="pl-2"><Skeleton className="h-[250px] w-full" /></CardContent></Card>
-          <Card className="col-span-4 md:col-span-3"><CardHeader><CardTitle>Contratos Recentes</CardTitle></CardHeader><CardContent><div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div></CardContent></Card>
+          <Card className="col-span-4 md:col-span-3"><CardHeader><CardTitle>Contratos Ativos</CardTitle></CardHeader><CardContent><div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div></CardContent></Card>
         </div>
       </div>
     );
@@ -108,7 +112,7 @@ export default function Dashboard() {
               {stats.totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </div>
             <p className="text-xs text-muted-foreground">
-              Soma dos contratos visíveis
+              Soma dos contratos ativos visíveis
             </p>
           </CardContent>
         </Card>
@@ -164,13 +168,13 @@ export default function Dashboard() {
         </Card>
         <Card className="col-span-4 md:col-span-3">
           <CardHeader>
-            <CardTitle>Contratos Recentes</CardTitle>
+            <CardTitle>Contratos Ativos</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Mostrando os 5 contratos visíveis mais recentes.
+              Mostrando os 5 contratos ativos mais recentes.
             </p>
           </CardHeader>
           <CardContent>
-             <ContractsTable contracts={visibleContracts.slice(0, 5)} showViewAll={true} />
+             <ContractsTable contracts={activeVisibleContracts.slice(0, 5)} showViewAll={true} />
           </CardContent>
         </Card>
       </div>
