@@ -21,7 +21,7 @@ import {
   FileDown,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin } from '@/lib/types';
+import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -248,39 +248,34 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
   };
 
   const handleExportBulletin = (bulletin: MeasurementBulletin) => {
-    const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
-    
-    const consolidatedItems = bulletinMeasurements.reduce((acc, m) => {
-      const itemInfo = contract.items.find(i => i.id === m.contractItemId);
-      if (!itemInfo) return acc;
-      
-      const price = itemInfo.materialCost + itemInfo.laborCost;
-      const existing = acc.get(m.contractItemId);
+    const bulletinMeasurements = contractMeasurements.filter(m => 
+      bulletin.serviceOrderIds.includes(m.serviceOrderId)
+    );
 
-      if (existing) {
-        existing.measuredValue += m.measuredValue;
-        existing.totalValue += m.measuredValue * price;
-      } else {
-        acc.set(m.contractItemId, { 
-          name: itemInfo.name,
-          unit: itemInfo.unit,
-          measuredValue: m.measuredValue,
-          unitPrice: price,
-          totalValue: m.measuredValue * price
-        });
+    const measurementsByItem = bulletinMeasurements.reduce((acc, m) => {
+      if (!acc[m.contractItemId]) {
+        acc[m.contractItemId] = 0;
       }
+      acc[m.contractItemId] += m.measuredValue;
       return acc;
-    }, new Map<string, { name: string, unit: string, measuredValue: number, unitPrice: number, totalValue: number }>());
+    }, {} as Record<string, number>);
 
-    const dataForSheet = Array.from(consolidatedItems.entries()).map(([itemId, data]) => ({
-      'Item': itemId,
-      'Descrição': data.name,
-      'Unidade': data.unit,
-      'Qtde Medida': data.measuredValue,
-      'Preço Unitário': data.unitPrice,
-      'Valor Total': data.totalValue,
-    }));
-    
+
+    const dataForSheet = contract.items.map(item => {
+        const measuredValue = measurementsByItem[item.id] || 0;
+        const unitPrice = item.materialCost + item.laborCost;
+        const totalValue = measuredValue * unitPrice;
+        
+        return {
+            'Item': item.id,
+            'Descrição': item.name,
+            'Unidade': item.unit,
+            'Qtde Medida': measuredValue,
+            'Preço Unitário': unitPrice,
+            'Valor Total': totalValue,
+        };
+    });
+
     const totalValue = dataForSheet.reduce((sum, item) => sum + item['Valor Total'], 0);
 
     // --- Create Excel Sheet ---
@@ -307,16 +302,12 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
       ["", "", "", "", "VALOR TOTAL DO BOLETIM:", totalValue]
     ];
     
-    const ws = XLSX.utils.aoa_to_sheet(wsData, {cellStyles:true});
-    const totalRowIndex = dataForSheet.length + 9;
-    
-    // Check if cells exist before applying styles
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
     const safeCellStyle = (cellRef: string, style: any) => {
-      if (ws[cellRef]) {
-        ws[cellRef].s = style;
-      }
+      if(ws[cellRef]) ws[cellRef].s = style;
     };
-    
+
     safeCellStyle('A1', { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center' } });
     safeCellStyle('A2', { font: { sz: 14 }, alignment: { horizontal: 'center' } });
     safeCellStyle('A4', { font: { bold: true } });
@@ -334,7 +325,7 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
       safeCellStyle(cell, { font: { bold: true }, alignment: { horizontal: 'center' } });
     });
     
-    // Total row style
+    const totalRowIndex = dataForSheet.length + 9;
     safeCellStyle(`E${totalRowIndex}`, { font: { bold: true } });
     safeCellStyle(`F${totalRowIndex}`, { font: { bold: true }, numFmt: '"R$"#,##0.00' });
 
@@ -357,7 +348,6 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
 
     XLSX.utils.book_append_sheet(wb, ws, "Boletim de Medição");
     
-    // Download the file
     XLSX.writeFile(wb, `Boletim_${bulletin.name.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
 
     toast({ title: 'Exportação Concluída', description: 'O download do arquivo Excel foi iniciado.'});
