@@ -101,6 +101,11 @@ const getColumns = (
      header: () => <div className="text-right">Ações</div>,
     cell: ({ row }) => (
       <div className="flex items-center justify-end gap-2">
+        <Button asChild variant="ghost" size="icon">
+          <Link href={`/contracts/${row.original.id}`}>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
          {currentUser?.role === 'ADM' && (
            <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -135,11 +140,6 @@ const getColumns = (
               </AlertDialogContent>
             </AlertDialog>
          )}
-         <Button asChild variant="ghost" size="icon">
-          <Link href={`/contracts/${row.original.id}`}>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </Button>
       </div>
     ),
   },
