@@ -44,6 +44,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 const contractSchema = z.object({
   title: z.string().min(1, 'O título é obrigatório.'),
   clientName: z.string().min(1, 'O nome do cliente é obrigatório.'),
+  pac: z.string().min(1, 'O PAC é obrigatório.'),
+  sei: z.string().min(1, 'O Nº SEI é obrigatório.'),
   startDate: z.string().min(1, 'A data de início é obrigatória.'),
   endDate: z.string().min(1, 'A data de fim é obrigatória.'),
   terms: z.string().optional(),
@@ -69,6 +71,8 @@ export default function NewContractPage() {
     defaultValues: {
       title: '',
       clientName: '',
+      pac: '',
+      sei: '',
       startDate: '',
       endDate: '',
       terms: '',
@@ -155,6 +159,8 @@ export default function NewContractPage() {
     const newContract: Contract = {
       id: `CON-${String(contracts.length + 1).padStart(3, '0')}`,
       title: data.title,
+      pac: data.pac,
+      sei: data.sei,
       client: { name: data.clientName },
       startDate: data.startDate,
       endDate: data.endDate,
@@ -230,6 +236,24 @@ export default function NewContractPage() {
                   render={({ field }) => <Input id="clientName" {...field} />}
                 />
                 {errors.clientName && <p className="text-sm text-destructive">{errors.clientName.message}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pac">PAC</Label>
+                <Controller
+                  name="pac"
+                  control={control}
+                  render={({ field }) => <Input id="pac" {...field} />}
+                />
+                {errors.pac && <p className="text-sm text-destructive">{errors.pac.message}</p>}
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="sei">Nº SEI</Label>
+                <Controller
+                  name="sei"
+                  control={control}
+                  render={({ field }) => <Input id="sei" {...field} />}
+                />
+                {errors.sei && <p className="text-sm text-destructive">{errors.sei.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="startDate">Data de Início</Label>

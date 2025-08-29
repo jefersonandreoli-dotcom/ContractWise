@@ -10,7 +10,9 @@ export interface ContractItem {
 }
 
 export interface Contract {
-  id: string;
+  id: string; // Número do Contrato
+  pac: string;
+  sei: string;
   title: string;
   client: {
     name: string;

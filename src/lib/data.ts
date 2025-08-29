@@ -14,6 +14,8 @@ export const users: User[] = [
 export const contracts: Contract[] = [
   {
     id: 'CON-001',
+    pac: 'PAC-2024/001',
+    sei: '12345.67890/2024-01',
     title: 'Reforma Estrutural Edifício Central',
     client: { name: 'Alpha Empreendimentos', logoUrl: 'https://placehold.co/32x32/1E40AF/FFFFFF/png?text=A' },
     startDate: '2024-01-15',
@@ -31,6 +33,8 @@ export const contracts: Contract[] = [
   },
   {
     id: 'CON-002',
+    pac: 'PAC-2024/002',
+    sei: '12345.67890/2024-02',
     title: 'Instalação Elétrica - Ala Norte',
     client: { name: 'Beta Logística', logoUrl: 'https://placehold.co/32x32/34D399/FFFFFF/png?text=B' },
     startDate: '2024-03-01',
@@ -48,6 +52,8 @@ export const contracts: Contract[] = [
   },
    {
     id: 'CON-003',
+    pac: 'PAC-2023/05',
+    sei: '12345.67890/2023-03',
     title: 'Manutenção Preventiva Ar-Condicionado',
     client: { name: 'Gama Shoppings' },
     startDate: '2023-05-10',

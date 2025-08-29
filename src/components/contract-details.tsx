@@ -19,6 +19,7 @@ import {
   Shield,
   BadgeCheck,
   FileDown,
+  Hash,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem } from '@/lib/types';
@@ -371,12 +372,12 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="service-orders">
+        <Tabs defaultValue="details">
           <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="details">Detalhes</TabsTrigger>
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
             <TabsTrigger value="measurements">Medições</TabsTrigger>
             <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
-            <TabsTrigger value="details">Detalhes</TabsTrigger>
           </TabsList>
           
           {/* Service Orders Tab */}
@@ -498,6 +499,27 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                     <CardTitle className="text-lg">Informações Gerais</CardTitle>
                   </CardHeader>
                   <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-y-6 gap-x-4 text-sm">
+                       <div className="flex items-start gap-2">
+                          <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
+                          <div>
+                              <p className="text-muted-foreground">Número do Contrato</p>
+                              <p className="font-medium">{contract.id}</p>
+                          </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                          <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
+                          <div>
+                              <p className="text-muted-foreground">PAC</p>
+                              <p className="font-medium">{contract.pac}</p>
+                          </div>
+                      </div>
+                       <div className="flex items-start gap-2">
+                          <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
+                          <div>
+                              <p className="text-muted-foreground">Nº SEI</p>
+                              <p className="font-medium">{contract.sei}</p>
+                          </div>
+                      </div>
                       <div className="flex items-start gap-2">
                           <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
                           <div>
