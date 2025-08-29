@@ -307,34 +307,42 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
       ["", "", "", "", "VALOR TOTAL DO BOLETIM:", totalValue]
     ];
     
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-    // Styling and formatting
-    ws['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }, // Title
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } }, // Bulletin Name
-    ];
+    const ws = XLSX.utils.aoa_to_sheet(wsData, {cellStyles:true});
+    const totalRowIndex = dataForSheet.length + 9;
     
-    ws['A1'].s = { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center' } };
-    ws['A2'].s = { font: { sz: 14 }, alignment: { horizontal: 'center' } };
-    ws['A4'].s = { font: { bold: true } };
-    ws['A5'].s = { font: { bold: true } };
+    // Check if cells exist before applying styles
+    const safeCellStyle = (cellRef: string, style: any) => {
+      if (ws[cellRef]) {
+        ws[cellRef].s = style;
+      }
+    };
+    
+    safeCellStyle('A1', { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center' } });
+    safeCellStyle('A2', { font: { sz: 14 }, alignment: { horizontal: 'center' } });
+    safeCellStyle('A4', { font: { bold: true } });
+    safeCellStyle('A5', { font: { bold: true } });
 
+    // Merges
+    if (!ws['!merges']) ws['!merges'] = [];
+    ws['!merges'].push(
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }, // Title
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } }  // Bulletin Name
+    );
+    
     // Header row style
     ['A7', 'B7', 'C7', 'D7', 'E7', 'F7'].forEach(cell => {
-      ws[cell].s = { font: { bold: true }, alignment: { horizontal: 'center' } };
+      safeCellStyle(cell, { font: { bold: true }, alignment: { horizontal: 'center' } });
     });
     
     // Total row style
-    const totalRowIndex = dataForSheet.length + 8;
-    ws[`E${totalRowIndex}`].s = { font: { bold: true } };
-    ws[`F${totalRowIndex}`].s = { font: { bold: true }, numFmt: '"R$"#,##0.00' };
+    safeCellStyle(`E${totalRowIndex}`, { font: { bold: true } });
+    safeCellStyle(`F${totalRowIndex}`, { font: { bold: true }, numFmt: '"R$"#,##0.00' });
 
     // Format currency columns
     for (let i = 0; i < dataForSheet.length; i++) {
         const row = 8 + i;
-        if(ws[`E${row}`]) ws[`E${row}`].t = 'n'; ws[`E${row}`].z = '"R$"#,##0.00';
-        if(ws[`F${row}`]) ws[`F${row}`].t = 'n'; ws[`F${row}`].z = '"R$"#,##0.00';
+        if(ws[`E${row}`]) { ws[`E${row}`].t = 'n'; ws[`E${row}`].z = '"R$"#,##0.00'; }
+        if(ws[`F${row}`]) { ws[`F${row}`].t = 'n'; ws[`F${row}`].z = '"R$"#,##0.00'; }
     }
     
     // Set column widths
@@ -462,13 +470,13 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                                       <AlertDialogDescription>
                                         A OS "{os.title}" será marcada como "Concluída" e poderá ser incluída em um boletim de medição.
                                         Após a finalização, não será mais possível adicionar novas medições a ela.
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md mb-4 w-full">
+                                        <div className="mt-4 flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md w-full">
                                           <AlertTriangle className="h-5 w-5 flex-shrink-0" />
                                           <span>Esta ação não poderá ser desfeita.</span>
                                       </div>
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
                                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                       <AlertDialogAction onClick={() => handleFinalizeServiceOrder(os.id)}>
                                         Sim, finalizar
