@@ -37,28 +37,40 @@ export default function ServiceOrderDetails({
   const { toast } = useToast();
   
   // Local state for measurements specific to this OS, filtered from the global list
-  const [osMeasurements, setOsMeasurements] = useState<Measurement[]>([]);
+  const osMeasurements = useMemo(() => {
+    if (!serviceOrder) return [];
+    return allMeasurements.filter(m => m.serviceOrderId === serviceOrder.id);
+  }, [allMeasurements, serviceOrder]);
 
-  // State to hold the values from the input fields before they are saved
+  // State to hold the values from the input fields before they are saved.
+  // It's initialized with existing measurements for the current OS.
   const [pendingMeasurements, setPendingMeasurements] = useState<Record<string, { value: string, notes: string }>>({});
 
   useEffect(() => {
     if (serviceOrder) {
-      setOsMeasurements(allMeasurements.filter(m => m.serviceOrderId === serviceOrder.id));
+      const initialPending = osMeasurements.reduce((acc, m) => {
+        acc[m.contractItemId] = { value: String(m.measuredValue), notes: m.notes };
+        return acc;
+      }, {} as Record<string, { value: string, notes: string }>);
+      setPendingMeasurements(initialPending);
     }
-  }, [allMeasurements, serviceOrder]);
+  }, [serviceOrder, osMeasurements]);
 
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
     contract.items.forEach(item => {
       balances.set(item.id, item.quantity);
     });
-    // Now it correctly subtracts all measurements from the contract
-    allMeasurements.forEach(m => {
+
+    // Calculate balance based on all measurements EXCEPT those for the current OS,
+    // because those are editable.
+    const otherMeasurements = allMeasurements.filter(m => m.serviceOrderId !== serviceOrder?.id);
+    otherMeasurements.forEach(m => {
       balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
     });
+
     return balances;
-  }, [contract.items, allMeasurements]);
+  }, [contract.items, allMeasurements, serviceOrder]);
 
   if (!serviceOrder) {
     return <p>Ordem de Serviço não encontrada.</p>;
@@ -74,52 +86,69 @@ export default function ServiceOrderDetails({
   const handleSaveMeasurements = () => {
     if (!serviceOrder) return;
     
-    const newMeasurements: Measurement[] = [];
+    const updatedMeasurementsForOS: Measurement[] = [];
+    const unchangedMeasurementsFromOtherOS = allMeasurements.filter(m => m.serviceOrderId !== serviceOrder.id);
     let hasError = false;
-
+    let itemsUpdatedCount = 0;
+    
     Object.entries(pendingMeasurements).forEach(([itemId, data]) => {
-      const measuredValue = parseFloat(data.value);
-      if (isNaN(measuredValue) || measuredValue <= 0) {
-        return; // Skip if no valid value is entered
+      const measuredValue = parseFloat(data.value) || 0;
+      
+      const existingMeasurement = osMeasurements.find(m => m.contractItemId === itemId);
+
+      if (measuredValue <= 0 && !existingMeasurement) {
+        return; // Skip if no value is entered and there was no previous measurement
       }
 
-      // Calculate the balance *before* this new measurement
-      const currentBalance = itemBalances.get(itemId) || 0;
-      if (measuredValue > currentBalance) {
+      // Available balance for this item, including what was previously measured in this OS
+      const availableBalance = (itemBalances.get(itemId) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
+
+      if (measuredValue > availableBalance) {
         toast({
           variant: 'destructive',
           title: `Valor Inválido para ${contract.items.find(i=>i.id===itemId)?.name}`,
-          description: `A medição (${measuredValue}) não pode ser maior que o saldo restante (${currentBalance}).`,
+          description: `A medição (${measuredValue}) não pode ser maior que o saldo disponível (${availableBalance}).`,
         });
         hasError = true;
         return;
       }
-
-      newMeasurements.push({
-        id: `M-${Date.now()}-${itemId}`,
-        serviceOrderId: serviceOrder.id,
-        contractItemId: itemId,
-        date: new Date().toISOString().split('T')[0],
-        measuredValue,
-        notes: data.notes,
-      });
+      
+      if (existingMeasurement) {
+        // Update existing measurement if value changed
+        if (existingMeasurement.measuredValue !== measuredValue || existingMeasurement.notes !== data.notes) {
+          updatedMeasurementsForOS.push({ ...existingMeasurement, measuredValue, notes: data.notes });
+          itemsUpdatedCount++;
+        } else {
+           updatedMeasurementsForOS.push(existingMeasurement); // Keep it as is
+        }
+      } else if (measuredValue > 0) {
+        // Create new measurement
+        updatedMeasurementsForOS.push({
+          id: `M-${Date.now()}-${itemId}`,
+          serviceOrderId: serviceOrder.id,
+          contractItemId: itemId,
+          date: new Date().toISOString().split('T')[0],
+          measuredValue,
+          notes: data.notes,
+        });
+        itemsUpdatedCount++;
+      }
     });
 
     if (hasError) return;
 
-    if (newMeasurements.length > 0) {
-      const updatedMeasurements = [...allMeasurements, ...newMeasurements];
-      onMeasurementsChange(updatedMeasurements); // Call the callback to update the parent state
-      setPendingMeasurements({}); // Clear inputs
+    if (itemsUpdatedCount > 0) {
+      const finalMeasurements = [...unchangedMeasurementsFromOtherOS, ...updatedMeasurementsForOS];
+      onMeasurementsChange(finalMeasurements);
       toast({
         title: 'Medições Salvas',
-        description: `${newMeasurements.length} nova(s) medição(ões) foram registradas para esta OS.`,
+        description: `${itemsUpdatedCount} medição(ões) foram salvas/atualizadas para esta OS.`,
       });
     } else {
        toast({
         variant: 'destructive',
-        title: 'Nenhuma Medição para Salvar',
-        description: `Por favor, insira um valor medido maior que zero em pelo menos um item.`,
+        title: 'Nenhuma Alteração',
+        description: `Nenhum valor foi alterado.`,
       });
     }
   };
@@ -154,7 +183,7 @@ export default function ServiceOrderDetails({
             <TabsList className={cn("grid w-full", isConcluded ? "grid-cols-1" : "grid-cols-2")}>
                 {!isConcluded && (
                   <TabsTrigger value="add-measurement">
-                      <FilePlus className="mr-2 h-4 w-4" /> Registrar Medições
+                      <FilePlus className="mr-2 h-4 w-4" /> Registrar/Editar Medições
                   </TabsTrigger>
                 )}
                 <TabsTrigger value="history">
@@ -167,24 +196,25 @@ export default function ServiceOrderDetails({
                   <Card>
                       <CardHeader>
                           <CardTitle className="flex items-center gap-2"><Package className="h-5 w-5"/> Itens do Contrato para Medição</CardTitle>
-                          <CardDescription>Insira as quantidades executadas para cada item nesta Ordem de Serviço. O saldo será deduzido após salvar.</CardDescription>
+                          <CardDescription>Insira ou edite as quantidades executadas para cada item nesta Ordem de Serviço. O saldo será deduzido após salvar.</CardDescription>
                       </CardHeader>
                       <CardContent>
                           <Table>
                               <TableHeader>
                                   <TableRow>
                                   <TableHead>Item</TableHead>
-                                  <TableHead className="w-[100px] text-right">Saldo Atual</TableHead>
+                                  <TableHead className="w-[100px] text-right">Saldo Disponível</TableHead>
                                   <TableHead className="w-[150px] text-right">Quantidade Executada</TableHead>
                                   <TableHead className="w-[300px]">Notas da Medição</TableHead>
                                   </TableRow>
                               </TableHeader>
                               <TableBody>
                                   {contract.items.map(item => {
-                                  const balance = itemBalances.get(item.id) ?? item.quantity;
+                                  const existingMeasurement = osMeasurements.find(m => m.contractItemId === item.id);
+                                  const balance = (itemBalances.get(item.id) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
                                   
                                   return (
-                                      <TableRow key={item.id} className={balance <= 0 ? 'bg-gray-50' : ''}>
+                                      <TableRow key={item.id} className={balance <= 0 && !existingMeasurement ? 'bg-gray-50 opacity-50' : ''}>
                                           <TableCell className="font-medium">{item.name}</TableCell>
                                           <TableCell className="text-right font-bold">{balance}</TableCell>
                                           <TableCell className="text-right">
@@ -196,7 +226,7 @@ export default function ServiceOrderDetails({
                                                   max={balance}
                                                   value={pendingMeasurements[item.id]?.value || ''}
                                                   onChange={(e) => handleInputChange(item.id, e.target.value, pendingMeasurements[item.id]?.notes || '')}
-                                                  disabled={balance <= 0}
+                                                  disabled={balance <= 0 && !existingMeasurement}
                                               />
                                           </TableCell>
                                           <TableCell>
@@ -205,7 +235,7 @@ export default function ServiceOrderDetails({
                                                   placeholder="Detalhes..."
                                                   value={pendingMeasurements[item.id]?.notes || ''}
                                                   onChange={(e) => handleInputChange(item.id, pendingMeasurements[item.id]?.value || '', e.target.value)}
-                                                  disabled={balance <= 0}
+                                                  disabled={balance <= 0 && !existingMeasurement}
                                               />
                                           </TableCell>
                                       </TableRow>
