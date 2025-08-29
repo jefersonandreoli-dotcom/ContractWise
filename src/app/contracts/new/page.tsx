@@ -95,9 +95,9 @@ export default function NewContractPage() {
         id: String(row['Numero do Item']),
         name: row['Descrição'],
         unit: row['Unid'],
-        quantity: Number(row['Qtde']),
-        materialCost: Number(row['Material']),
-        laborCost: Number(row['MO']),
+        quantity: Number(row['Qtde']) || 0,
+        materialCost: Number(row['Material']) || 0,
+        laborCost: Number(row['MO']) || 0,
       }));
 
       setItems(newItems);
