@@ -2,11 +2,11 @@
 
 import { ContractsTable } from "@/components/contracts-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useContracts } from "@/hooks/use-contracts";
+import { useData } from "@/hooks/use-data";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ContractsPage() {
-  const { contracts, loading } = useContracts();
+  const { contracts, loading } = useData();
 
   if (loading) {
     return (

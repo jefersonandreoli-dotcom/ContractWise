@@ -44,3 +44,10 @@ export interface ServiceOrder {
   createdAt: string;
   measurementNumber?: number | null;
 }
+
+export interface MeasurementBulletin {
+  id: string;
+  name: string;
+  contractId: string;
+  serviceOrderIds: string[];
+}

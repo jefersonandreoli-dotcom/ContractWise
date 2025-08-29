@@ -59,9 +59,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useSearchParams } from 'next/navigation';
 import { Checkbox } from './ui/checkbox';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { useData } from '@/hooks/use-data';
 
 const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Aberta: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -79,63 +79,44 @@ interface MeasurementBulletin {
 
 interface ContractDetailsProps {
   contract: Contract;
-  serviceOrders: ServiceOrder[];
-  setServiceOrders: React.Dispatch<React.SetStateAction<ServiceOrder[]>>;
-  measurements: Measurement[];
-  setMeasurements: React.Dispatch<React.SetStateAction<Measurement[]>>;
 }
 
-export default function ContractDetails({ contract, serviceOrders, setServiceOrders, measurements, setMeasurements }: ContractDetailsProps) {
+export default function ContractDetails({ contract }: ContractDetailsProps) {
   const { toast } = useToast();
-  const searchParams = useSearchParams();
+  const {
+    serviceOrders,
+    measurements,
+    bulletins,
+    addServiceOrder,
+    updateServiceOrder,
+    addBulletin,
+    getMeasurementsByContract,
+    getServiceOrdersByContract,
+    getBulletinsByContract,
+    loading
+  } = useData();
+
   const [isNewOsDialogOpen, setNewOsDialogOpen] = useState(false);
   const [isEditOsDialogOpen, setEditOsDialogOpen] = useState(false);
   const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
   
-  // State for the new measurement bulletins
   const [isNewBulletinDialogOpen, setNewBulletinDialogOpen] = useState(false);
-  const [bulletins, setBulletins] = useState<MeasurementBulletin[]>([]);
   const [selectedOsForBulletin, setSelectedOsForBulletin] = useState<Record<string, boolean>>({});
 
-  // Effect to load state from URL on component mount
-  useEffect(() => {
-    const serviceOrdersParam = searchParams.get('serviceOrders');
-    if (serviceOrdersParam) {
-      try {
-        setServiceOrders(JSON.parse(decodeURIComponent(serviceOrdersParam)));
-      } catch (e) {
-        console.error("Failed to parse service orders from URL", e);
-      }
-    }
-    const measurementsParam = searchParams.get('measurements');
-    if (measurementsParam) {
-       try {
-        setMeasurements(JSON.parse(decodeURIComponent(measurementsParam)));
-      } catch (e) {
-        console.error("Failed to parse measurements from URL", e);
-      }
-    }
-     const bulletinsParam = searchParams.get('bulletins');
-    if (bulletinsParam) {
-      try {
-        setBulletins(JSON.parse(decodeURIComponent(bulletinsParam)));
-      } catch (e) {
-        console.error("Failed to parse bulletins from URL", e);
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only once on mount
+  const contractServiceOrders = useMemo(() => getServiceOrdersByContract(contract.id), [serviceOrders, contract.id, getServiceOrdersByContract]);
+  const contractMeasurements = useMemo(() => getMeasurementsByContract(contract.id), [measurements, contract.id, getMeasurementsByContract]);
+  const contractBulletins = useMemo(() => getBulletinsByContract(contract.id), [bulletins, contract.id, getBulletinsByContract]);
 
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
     contract.items.forEach(item => {
       balances.set(item.id, item.quantity);
     });
-    measurements.forEach(m => {
+    contractMeasurements.forEach(m => {
       balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
     });
     return balances;
-  }, [contract.items, measurements]);
+  }, [contract.items, contractMeasurements]);
   
   const handleAddServiceOrder = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -153,7 +134,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
       createdAt: new Date().toISOString(),
       measurementNumber: null,
     };
-    setServiceOrders([newServiceOrder, ...serviceOrders]);
+    addServiceOrder(newServiceOrder);
     setNewOsDialogOpen(false);
     toast({
       title: 'Ordem de Serviço Criada',
@@ -172,7 +153,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
       description: formData.get('description') as string,
     };
 
-    setServiceOrders(serviceOrders.map(os => os.id === osToEdit.id ? updatedServiceOrder : os));
+    updateServiceOrder(updatedServiceOrder);
     setEditOsDialogOpen(false);
     setOsToEdit(null);
     toast({
@@ -187,10 +168,10 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
   };
   
   const handleFinalizeServiceOrder = (osId: string) => {
-    const osToFinalize = serviceOrders.find(os => os.id === osId);
+    const osToFinalize = contractServiceOrders.find(os => os.id === osId);
     if (!osToFinalize) return;
 
-    const hasMeasurements = measurements.some(m => m.serviceOrderId === osId);
+    const hasMeasurements = contractMeasurements.some(m => m.serviceOrderId === osId);
     if (!hasMeasurements) {
       toast({
         variant: 'destructive',
@@ -200,15 +181,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
       return;
     }
 
-    setServiceOrders(serviceOrders.map(os => {
-      if (os.id === osId) {
-        return {
-          ...os,
-          status: 'Concluída'
-        };
-      }
-      return os;
-    }));
+    updateServiceOrder({ ...osToFinalize, status: 'Concluída' });
 
     toast({
       title: 'Ordem de Serviço Finalizada',
@@ -222,14 +195,6 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-  }
-
-  // Helper to construct the URL with current state for navigation
-  const getOsLink = (osId: string) => {
-    const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
-    const mParam = encodeURIComponent(JSON.stringify(measurements));
-    const bParam = encodeURIComponent(JSON.stringify(bulletins));
-    return `/contracts/${contract.id}/os/${osId}?serviceOrders=${soParam}&measurements=${mParam}&bulletins=${bParam}`;
   }
   
   const handleCreateBulletin = (event: React.FormEvent<HTMLFormElement>) => {
@@ -250,18 +215,19 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
     
     const newBulletin: MeasurementBulletin = {
       id: `BM-${Date.now()}`,
+      contractId: contract.id,
       name,
       serviceOrderIds: selectedIds,
     };
 
-    setBulletins([...bulletins, newBulletin]);
+    addBulletin(newBulletin);
     setNewBulletinDialogOpen(false);
     setSelectedOsForBulletin({});
      toast({ title: 'Sucesso', description: `Boletim de medição "${name}" criado.` });
   };
   
-  const availableOsForBulletin = serviceOrders.filter(os => 
-    os.status === 'Concluída' && !bulletins.some(b => b.serviceOrderIds.includes(os.id))
+  const availableOsForBulletin = contractServiceOrders.filter(os => 
+    os.status === 'Concluída' && !contractBulletins.some(b => b.serviceOrderIds.includes(os.id))
   );
 
   return (
@@ -326,8 +292,8 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {serviceOrders.length > 0 ? (
-                      serviceOrders.map((os) => (
+                    {contractServiceOrders.length > 0 ? (
+                      contractServiceOrders.map((os) => (
                         <TableRow key={os.id}>
                            <TableCell className="font-mono">{os.id}</TableCell>
                           <TableCell className="font-medium">{os.title}</TableCell>
@@ -335,7 +301,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                           <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
                           <TableCell className="text-right space-x-1">
                              <Button asChild variant="outline" size="sm">
-                              <Link href={getOsLink(os.id)}>
+                              <Link href={`/contracts/${contract.id}/os/${os.id}`}>
                                 Detalhes <ArrowRight className="ml-2 h-4 w-4" />
                               </Link>
                             </Button>
@@ -529,26 +495,38 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                  </Dialog>
               </CardHeader>
                <CardContent>
-                {bulletins.length > 0 ? (
+                {contractBulletins.length > 0 ? (
                   <Accordion type="single" collapsible className="w-full">
-                    {bulletins.map(bulletin => {
-                       const bulletinMeasurements = measurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+                    {contractBulletins.map(bulletin => {
+                       const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
                        const consolidatedItems = bulletinMeasurements.reduce((acc, m) => {
                           const existing = acc.get(m.contractItemId);
+                          const itemInfo = contract.items.find(i => i.id === m.contractItemId);
+                          const price = (itemInfo?.materialCost || 0) + (itemInfo?.laborCost || 0);
+
                           if (existing) {
                             existing.measuredValue += m.measuredValue;
+                            existing.totalValue += m.measuredValue * price;
                           } else {
-                            acc.set(m.contractItemId, { ...m });
+                            acc.set(m.contractItemId, { 
+                              ...m,
+                              totalValue: m.measuredValue * price
+                            });
                           }
                           return acc;
-                       }, new Map<string, Measurement>());
+                       }, new Map<string, Measurement & { totalValue: number }>());
+                       
+                       const bulletinTotalValue = Array.from(consolidatedItems.values()).reduce((sum, item) => sum + item.totalValue, 0);
 
                       return (
                         <AccordionItem value={bulletin.id} key={bulletin.id}>
                           <AccordionTrigger>
-                            <div className="flex justify-between w-full pr-4">
+                            <div className="flex justify-between w-full pr-4 items-center">
                                 <span className="font-semibold">{bulletin.name}</span>
+                               <div className='flex items-center gap-4'>
                                 <span className="text-sm text-muted-foreground">{bulletin.serviceOrderIds.length} OS incluídas</span>
+                                <Badge variant="secondary">{formatCurrency(bulletinTotalValue)}</Badge>
+                               </div>
                             </div>
                           </AccordionTrigger>
                           <AccordionContent>
@@ -568,6 +546,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                                         <TableRow>
                                           <TableHead>Item</TableHead>
                                           <TableHead className="text-right">Quantidade Medida</TableHead>
+                                          <TableHead className="text-right">Valor</TableHead>
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
@@ -575,6 +554,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                                           <TableRow key={item.id}>
                                             <TableCell>{getItemName(item.contractItemId)}</TableCell>
                                             <TableCell className="text-right">{item.measuredValue}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.totalValue)}</TableCell>
                                           </TableRow>
                                         ))}
                                       </TableBody>

@@ -3,9 +3,9 @@
 import { Suspense, useEffect, useState } from 'react';
 import ContractDetails from '@/components/contract-details';
 import { notFound, useParams } from 'next/navigation';
-import { Contract, Measurement, ServiceOrder } from '@/lib/types';
+import { Contract } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useContracts } from '@/hooks/use-contracts';
+import { useData } from '@/hooks/use-data';
 
 function ContractDetailsLoader() {
   return (
@@ -18,11 +18,9 @@ function ContractDetailsLoader() {
 
 function ContractPageContent() {
   const params = useParams() as { id: string };
-  const { getContractById, loading } = useContracts();
+  const { getContractById, loading } = useData();
   const [contract, setContract] = useState<Contract | null>(null);
 
-  const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
-  const [measurements, setMeasurements] = useState<Measurement[]>([]);
 
   useEffect(() => {
     if (!loading) {
@@ -43,10 +41,6 @@ function ContractPageContent() {
     <div className="container mx-auto py-10">
       <ContractDetails
         contract={contract}
-        serviceOrders={serviceOrders}
-        setServiceOrders={setServiceOrders}
-        measurements={measurements}
-        setMeasurements={setMeasurements}
       />
     </div>
   );

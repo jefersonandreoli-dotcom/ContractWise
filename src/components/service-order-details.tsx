@@ -26,12 +26,12 @@ import { cn } from '@/lib/utils';
 export default function ServiceOrderDetails({ 
   contract, 
   serviceOrder, 
-  allMeasurements,
+  allContractMeasurements,
   onMeasurementsChange 
 }: { 
   contract: Contract, 
   serviceOrder: ServiceOrder | null,
-  allMeasurements: Measurement[],
+  allContractMeasurements: Measurement[],
   onMeasurementsChange: (measurements: Measurement[]) => void;
 }) {
   const { toast } = useToast();
@@ -39,8 +39,8 @@ export default function ServiceOrderDetails({
   // Local state for measurements specific to this OS, filtered from the global list
   const osMeasurements = useMemo(() => {
     if (!serviceOrder) return [];
-    return allMeasurements.filter(m => m.serviceOrderId === serviceOrder.id);
-  }, [allMeasurements, serviceOrder]);
+    return allContractMeasurements.filter(m => m.serviceOrderId === serviceOrder.id);
+  }, [allContractMeasurements, serviceOrder]);
 
   // State to hold the values from the input fields before they are saved.
   // It's initialized with existing measurements for the current OS.
@@ -64,13 +64,13 @@ export default function ServiceOrderDetails({
 
     // Calculate balance based on all measurements EXCEPT those for the current OS,
     // because those are editable.
-    const otherMeasurements = allMeasurements.filter(m => m.serviceOrderId !== serviceOrder?.id);
+    const otherMeasurements = allContractMeasurements.filter(m => m.serviceOrderId !== serviceOrder?.id);
     otherMeasurements.forEach(m => {
       balances.set(m.contractItemId, (balances.get(m.contractItemId) || 0) - m.measuredValue);
     });
 
     return balances;
-  }, [contract.items, allMeasurements, serviceOrder]);
+  }, [contract.items, allContractMeasurements, serviceOrder]);
 
   if (!serviceOrder) {
     return <p>Ordem de Serviço não encontrada.</p>;
@@ -86,10 +86,9 @@ export default function ServiceOrderDetails({
   const handleSaveMeasurements = () => {
     if (!serviceOrder) return;
     
-    const updatedMeasurementsForOS: Measurement[] = [];
-    const unchangedMeasurementsFromOtherOS = allMeasurements.filter(m => m.serviceOrderId !== serviceOrder.id);
+    const measurementsToUpdate: Measurement[] = [];
     let hasError = false;
-    let itemsUpdatedCount = 0;
+    let itemsChangedCount = 0;
     
     Object.entries(pendingMeasurements).forEach(([itemId, data]) => {
       const measuredValue = parseFloat(data.value) || 0;
@@ -113,36 +112,33 @@ export default function ServiceOrderDetails({
         return;
       }
       
-      if (existingMeasurement) {
-        // Update existing measurement if value changed
-        if (existingMeasurement.measuredValue !== measuredValue || existingMeasurement.notes !== data.notes) {
-          updatedMeasurementsForOS.push({ ...existingMeasurement, measuredValue, notes: data.notes });
-          itemsUpdatedCount++;
-        } else {
-           updatedMeasurementsForOS.push(existingMeasurement); // Keep it as is
-        }
-      } else if (measuredValue > 0) {
-        // Create new measurement
-        updatedMeasurementsForOS.push({
+      const hasChanged = !existingMeasurement || 
+                         existingMeasurement.measuredValue !== measuredValue || 
+                         existingMeasurement.notes !== data.notes;
+
+      if (hasChanged) {
+        itemsChangedCount++;
+        const measurementData = existingMeasurement || {
           id: `M-${Date.now()}-${itemId}`,
           serviceOrderId: serviceOrder.id,
           contractItemId: itemId,
           date: new Date().toISOString().split('T')[0],
+        };
+        measurementsToUpdate.push({
+          ...measurementData,
           measuredValue,
           notes: data.notes,
         });
-        itemsUpdatedCount++;
       }
     });
 
     if (hasError) return;
 
-    if (itemsUpdatedCount > 0) {
-      const finalMeasurements = [...unchangedMeasurementsFromOtherOS, ...updatedMeasurementsForOS];
-      onMeasurementsChange(finalMeasurements);
+    if (itemsChangedCount > 0) {
+      onMeasurementsChange(measurementsToUpdate);
       toast({
         title: 'Medições Salvas',
-        description: `${itemsUpdatedCount} medição(ões) foram salvas/atualizadas para esta OS.`,
+        description: `${itemsChangedCount} medição(ões) foram salvas/atualizadas para esta OS.`,
       });
     } else {
        toast({
@@ -224,7 +220,7 @@ export default function ServiceOrderDetails({
                                                   placeholder="0"
                                                   min="0"
                                                   max={balance}
-                                                  value={pendingMeasurements[item.id]?.value || ''}
+                                                  value={pendingMeasurements[item.id]?.value ?? ''}
                                                   onChange={(e) => handleInputChange(item.id, e.target.value, pendingMeasurements[item.id]?.notes || '')}
                                                   disabled={balance <= 0 && !existingMeasurement}
                                               />
@@ -233,7 +229,7 @@ export default function ServiceOrderDetails({
                                               <Input
                                                   type="text"
                                                   placeholder="Detalhes..."
-                                                  value={pendingMeasurements[item.id]?.notes || ''}
+                                                  value={pendingMeasurements[item.id]?.notes ?? ''}
                                                   onChange={(e) => handleInputChange(item.id, pendingMeasurements[item.id]?.value || '', e.target.value)}
                                                   disabled={balance <= 0 && !existingMeasurement}
                                               />

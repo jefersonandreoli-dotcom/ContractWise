@@ -5,22 +5,23 @@ import { Activity, DollarSign, FileText, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
-import { useContracts } from '@/hooks/use-contracts';
+import { useData } from '@/hooks/use-data';
 import { Skeleton } from './ui/skeleton';
 
 interface DashboardStats {
   totalValue: number;
   activeContracts: number;
   expiringSoonCount: number;
+  recentMeasurementsValue: number;
 }
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const { contracts, loading } = useContracts();
+  const { contracts, measurements, serviceOrders, loading } = useData();
 
   useEffect(() => {
     if (!loading) {
-      const activeContracts = contracts.filter((c) => c.status === 'Active');
+      const activeContracts = contracts.filter((c) => c.status === 'Active' || c.status === 'Pending');
       const totalValue = activeContracts.reduce((sum, c) => sum + c.value, 0);
 
       const expiringSoonCount = activeContracts.filter((c) => {
@@ -30,14 +31,27 @@ export default function Dashboard() {
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         return diffDays > 0 && diffDays <= 30;
       }).length;
+      
+      const thisMonth = new Date().getMonth();
+      const thisYear = new Date().getFullYear();
+
+      const recentMeasurementsValue = measurements.reduce((sum, m) => {
+         const mDate = new Date(m.date);
+         if (mDate.getMonth() === thisMonth && mDate.getFullYear() === thisYear) {
+            return sum + m.measuredValue;
+         }
+         return sum;
+      }, 0);
+
 
       setStats({
         totalValue,
         activeContracts: activeContracts.length,
         expiringSoonCount,
+        recentMeasurementsValue,
       });
     }
-  }, [contracts, loading]);
+  }, [contracts, measurements, serviceOrders, loading]);
 
   if (loading || !stats) {
     return (
@@ -115,7 +129,7 @@ export default function Dashboard() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+0</div>
+            <div className="text-2xl font-bold">+{stats.recentMeasurementsValue}</div>
             <p className="text-xs text-muted-foreground">
               Medições registradas este mês
             </p>
