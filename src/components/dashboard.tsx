@@ -1,23 +1,23 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { Activity, DollarSign, FileText, AlertTriangle } from 'lucide-react';
+import { Activity, DollarSign, FileText, AlertTriangle, Wallet } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
 import { useData } from '@/hooks/use-data';
 import { Skeleton } from './ui/skeleton';
-import { Contract } from '@/lib/types';
+import { Contract, MeasurementBulletin } from '@/lib/types';
 
 interface DashboardStats {
   totalValue: number;
   activeContracts: number;
   expiringSoonCount: number;
-  recentMeasurementsValue: number;
+  availableBalance: number;
 }
 
 export default function Dashboard() {
-  const { contracts, measurements, serviceOrders, loading, currentUser } = useData();
+  const { contracts, measurements, serviceOrders, bulletins, loading, currentUser, getBulletinsByContract } = useData();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   
   const visibleContracts = useMemo(() => {
@@ -53,34 +53,48 @@ export default function Dashboard() {
         return diffDays > 0 && diffDays <= 30;
       }).length;
       
-      const thisMonth = new Date().getMonth();
-      const thisYear = new Date().getFullYear();
+      const totalBilledValue = activeContracts.reduce((totalSum, contract) => {
+          const contractBulletins = getBulletinsByContract(contract.id);
+          const contractMeasurements = measurements.filter(m => 
+              serviceOrders.some(so => so.contractId === contract.id && so.id === m.serviceOrderId)
+          );
 
-      const recentMeasurementsValue = measurements.reduce((sum, m) => {
-         const mDate = new Date(m.date);
-         if (mDate.getMonth() === thisMonth && mDate.getFullYear() === thisYear) {
-            return sum + m.measuredValue;
-         }
-         return sum;
+          const contractBilledValue = contractBulletins.reduce((bulletinSum, bulletin) => {
+              const bulletinMeasurements = contractMeasurements.filter(m => 
+                  bulletin.serviceOrderIds.includes(m.serviceOrderId)
+              );
+
+              const bulletinValue = bulletinMeasurements.reduce((measurementSum, m) => {
+                  const item = contract.items.find(i => i.id === m.contractItemId);
+                  const price = item ? item.materialCost + item.laborCost : 0;
+                  return measurementSum + (m.measuredValue * price);
+              }, 0);
+
+              return bulletinSum + bulletinValue;
+          }, 0);
+
+          return totalSum + contractBilledValue;
       }, 0);
+      
+      const availableBalance = totalValue - totalBilledValue;
 
 
       setStats({
         totalValue,
         activeContracts: activeContracts.length,
         expiringSoonCount,
-        recentMeasurementsValue,
+        availableBalance,
       });
     }
-  }, [visibleContracts, measurements, serviceOrders, loading]);
+  }, [visibleContracts, measurements, serviceOrders, loading, getBulletinsByContract, bulletins]);
 
   if (loading || !stats) {
     return (
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-4">
-             <Card><CardHeader><CardTitle>Visão Geral</CardTitle></CardHeader><CardContent className="pl-2"><Skeleton className="h-[250px] w-full" /></CardContent></Card>
              <Card><CardHeader><CardTitle>Contratos Ativos</CardTitle></CardHeader><CardContent><div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div></CardContent></Card>
+             <Card><CardHeader><CardTitle>Visão Geral</CardTitle></CardHeader><CardContent className="pl-2"><Skeleton className="h-[250px] w-full" /></CardContent></Card>
           </div>
            <div className="space-y-4">
               <Card><CardHeader><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
@@ -121,13 +135,26 @@ export default function Dashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Valor Total
+                  Valor Total (Ativos)
                 </CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
                   {stats.totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                </div>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Saldo Disponível
+                </CardTitle>
+                <Wallet className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {stats.availableBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 </div>
               </CardContent>
             </Card>
@@ -149,17 +176,6 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">+{stats.expiringSoonCount}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Atividade Recente
-                </CardTitle>
-                <Activity className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">0</div>
               </CardContent>
             </Card>
           </div>

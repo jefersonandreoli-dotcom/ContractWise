@@ -20,6 +20,8 @@ import {
   BadgeCheck,
   FileDown,
   Hash,
+  Wallet,
+  Receipt,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -146,7 +148,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       sei: contract.sei,
       startDate: contract.startDate,
       endDate: contract.endDate,
-      terms: contract.terms || '',
+      terms: contract.terms,
       section: contract.section,
     },
   });
@@ -426,6 +428,27 @@ export default function ContractDetails({ contract: initialContract }: ContractD
 
   const availableSections = Array.from(new Set(users.filter(u => u.role === 'Chefe de Serviço').map(u => u.section)));
   const availableManagers = users.filter(u => u.role === 'Gestor');
+  
+  const financialSummary = useMemo(() => {
+     const totalBilled = contractBulletins.reduce((bulletinSum, bulletin) => {
+        const bulletinMeasurements = contractMeasurements.filter(m => 
+            bulletin.serviceOrderIds.includes(m.serviceOrderId)
+        );
+
+        const bulletinValue = bulletinMeasurements.reduce((measurementSum, m) => {
+            const item = contract.items.find(i => i.id === m.contractItemId);
+            const price = item ? item.materialCost + item.laborCost : 0;
+            return measurementSum + (m.measuredValue * price);
+        }, 0);
+
+        return bulletinSum + bulletinValue;
+    }, 0);
+    
+    const availableBalance = contract.value - totalBilled;
+
+    return { totalBilled, availableBalance };
+  }, [contract, contractBulletins, contractMeasurements]);
+
 
   return (
     <Card>
@@ -562,199 +585,218 @@ export default function ContractDetails({ contract: initialContract }: ContractD
 
           {/* Details Tab */}
           <TabsContent value="details" className="pt-6">
-            <div className="grid gap-6">
-                <Card>
-                   <CardHeader className="flex flex-row items-center justify-between">
-                     <CardTitle className="text-lg">Informações Gerais</CardTitle>
-                      {isAdmin && (
-                        <Dialog open={isEditContractDialogOpen} onOpenChange={setEditContractDialogOpen}>
-                          <DialogTrigger asChild>
-                            <Button variant="outline" size="sm"><Pencil className="mr-2 h-4 w-4" /> Editar</Button>
-                          </DialogTrigger>
-                          <DialogContent className="sm:max-w-2xl">
-                             <form onSubmit={handleSubmit(handleEditContract)}>
-                                <DialogHeader>
-                                  <DialogTitle>Editar Contrato</DialogTitle>
-                                  <DialogDescription>
-                                    Altere as informações gerais do contrato.
-                                  </DialogDescription>
-                                </DialogHeader>
-                                <div className="py-4 space-y-6">
-                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                      <div className="space-y-2">
-                                        <Label htmlFor="title">Título do Contrato</Label>
-                                        <Controller name="title" control={control} render={({ field }) => <Input id="title" {...field} />} />
-                                        {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor="clientName">Nome do Cliente</Label>
-                                        <Controller name="clientName" control={control} render={({ field }) => <Input id="clientName" {...field} />} />
-                                        {errors.clientName && <p className="text-sm text-destructive">{errors.clientName.message}</p>}
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor="pac">PAC</Label>
-                                        <Controller name="pac" control={control} render={({ field }) => <Input id="pac" {...field} />} />
-                                        {errors.pac && <p className="text-sm text-destructive">{errors.pac.message}</p>}
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor="sei">Nº SEI</Label>
-                                        <Controller name="sei" control={control} render={({ field }) => <Input id="sei" {...field} />} />
-                                        {errors.sei && <p className="text-sm text-destructive">{errors.sei.message}</p>}
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor="startDate">Data de Início</Label>
-                                        <Controller name="startDate" control={control} render={({ field }) => <Input id="startDate" type="date" {...field} />} />
-                                        {errors.startDate && <p className="text-sm text-destructive">{errors.startDate.message}</p>}
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor="endDate">Data de Fim</Label>
-                                        <Controller name="endDate" control={control} render={({ field }) => <Input id="endDate" type="date" {...field} />} />
-                                        {errors.endDate && <p className="text-sm text-destructive">{errors.endDate.message}</p>}
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor="section">Seção Responsável</Label>
-                                        <Controller name="section" control={control} render={({ field }) => (
-                                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <SelectTrigger id="section"><SelectValue placeholder="Selecione a seção" /></SelectTrigger>
-                                            <SelectContent>
-                                              {availableSections.map(section => (<SelectItem key={section} value={section}>{section}</SelectItem>))}
-                                            </SelectContent>
-                                          </Select>
-                                        )} />
-                                        {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
-                                      </div>
-                                      <div className="md:col-span-2 space-y-2">
-                                        <Label htmlFor="terms">Termos e Condições</Label>
-                                        <Controller name="terms" control={control} render={({ field }) => (<Textarea id="terms" placeholder="Descreva os termos..." {...field} />)} />
-                                      </div>
-                                    </div>
-
-                                    <Card>
-                                      <CardHeader>
-                                        <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5"/> Gestores do Contrato</CardTitle>
-                                        <CardDescription>Selecione os gestores que terão acesso a este contrato.</CardDescription>
-                                      </CardHeader>
-                                      <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                        {availableManagers.map(manager => (
-                                          <div key={manager.id} className="flex items-center space-x-2">
-                                            <Checkbox 
-                                              id={`edit-manager-${manager.id}`}
-                                              checked={selectedManagers.includes(manager.id)}
-                                              onCheckedChange={(checked) => {
-                                                  setSelectedManagers(prev => 
-                                                    checked 
-                                                      ? [...prev, manager.id] 
-                                                      : prev.filter(id => id !== manager.id)
-                                                  );
-                                              }}
-                                            />
-                                            <Label htmlFor={`edit-manager-${manager.id}`} className="font-normal">{manager.name}</Label>
+            <div className="grid gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2 grid gap-6">
+                    <Card>
+                       <CardHeader className="flex flex-row items-center justify-between">
+                         <CardTitle className="text-lg">Informações Gerais</CardTitle>
+                          {isAdmin && (
+                            <Dialog open={isEditContractDialogOpen} onOpenChange={setEditContractDialogOpen}>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm"><Pencil className="mr-2 h-4 w-4" /> Editar</Button>
+                              </DialogTrigger>
+                              <DialogContent className="sm:max-w-2xl">
+                                 <form onSubmit={handleSubmit(handleEditContract)}>
+                                    <DialogHeader>
+                                      <DialogTitle>Editar Contrato</DialogTitle>
+                                      <DialogDescription>
+                                        Altere as informações gerais do contrato.
+                                      </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="py-4 space-y-6">
+                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                          <div className="space-y-2">
+                                            <Label htmlFor="title">Título do Contrato</Label>
+                                            <Controller name="title" control={control} render={({ field }) => <Input id="title" {...field} />} />
+                                            {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
                                           </div>
-                                        ))}
-                                      </CardContent>
-                                    </Card>
+                                          <div className="space-y-2">
+                                            <Label htmlFor="clientName">Nome do Cliente</Label>
+                                            <Controller name="clientName" control={control} render={({ field }) => <Input id="clientName" {...field} />} />
+                                            {errors.clientName && <p className="text-sm text-destructive">{errors.clientName.message}</p>}
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label htmlFor="pac">PAC</Label>
+                                            <Controller name="pac" control={control} render={({ field }) => <Input id="pac" {...field} />} />
+                                            {errors.pac && <p className="text-sm text-destructive">{errors.pac.message}</p>}
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label htmlFor="sei">Nº SEI</Label>
+                                            <Controller name="sei" control={control} render={({ field }) => <Input id="sei" {...field} />} />
+                                            {errors.sei && <p className="text-sm text-destructive">{errors.sei.message}</p>}
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label htmlFor="startDate">Data de Início</Label>
+                                            <Controller name="startDate" control={control} render={({ field }) => <Input id="startDate" type="date" {...field} />} />
+                                            {errors.startDate && <p className="text-sm text-destructive">{errors.startDate.message}</p>}
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label htmlFor="endDate">Data de Fim</Label>
+                                            <Controller name="endDate" control={control} render={({ field }) => <Input id="endDate" type="date" {...field} />} />
+                                            {errors.endDate && <p className="text-sm text-destructive">{errors.endDate.message}</p>}
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label htmlFor="section">Seção Responsável</Label>
+                                            <Controller name="section" control={control} render={({ field }) => (
+                                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <SelectTrigger id="section"><SelectValue placeholder="Selecione a seção" /></SelectTrigger>
+                                                <SelectContent>
+                                                  {availableSections.map(section => (<SelectItem key={section} value={section}>{section}</SelectItem>))}
+                                                </SelectContent>
+                                              </Select>
+                                            )} />
+                                            {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
+                                          </div>
+                                          <div className="md:col-span-2 space-y-2">
+                                            <Label htmlFor="terms">Termos e Condições</Label>
+                                            <Controller name="terms" control={control} render={({ field }) => (<Textarea id="terms" placeholder="Descreva os termos..." {...field} />)} />
+                                          </div>
+                                        </div>
 
+                                        <Card>
+                                          <CardHeader>
+                                            <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5"/> Gestores do Contrato</CardTitle>
+                                            <CardDescription>Selecione os gestores que terão acesso a este contrato.</CardDescription>
+                                          </CardHeader>
+                                          <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                            {availableManagers.map(manager => (
+                                              <div key={manager.id} className="flex items-center space-x-2">
+                                                <Checkbox 
+                                                  id={`edit-manager-${manager.id}`}
+                                                  checked={selectedManagers.includes(manager.id)}
+                                                  onCheckedChange={(checked) => {
+                                                      setSelectedManagers(prev => 
+                                                        checked 
+                                                          ? [...prev, manager.id] 
+                                                          : prev.filter(id => id !== manager.id)
+                                                      );
+                                                  }}
+                                                />
+                                                <Label htmlFor={`edit-manager-${manager.id}`} className="font-normal">{manager.name}</Label>
+                                              </div>
+                                            ))}
+                                          </CardContent>
+                                        </Card>
+
+                                    </div>
+                                    <DialogFooter>
+                                      <Button type="button" variant="outline" onClick={() => setEditContractDialogOpen(false)}>Cancelar</Button>
+                                      <Button type="submit">Salvar Alterações</Button>
+                                    </DialogFooter>
+                                  </form>
+                               </DialogContent>
+                            </Dialog>
+                          )}
+                      </CardHeader>
+                      <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-y-6 gap-x-4 text-sm">
+                           <div className="flex items-start gap-2">
+                              <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Número do Contrato</p>
+                                  <p className="font-medium">{contract.id}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-2">
+                              <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">PAC</p>
+                                  <p className="font-medium">{contract.pac}</p>
+                              </div>
+                          </div>
+                           <div className="flex items-start gap-2">
+                              <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Nº SEI</p>
+                                  <p className="font-medium">{contract.sei}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-2">
+                              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Data de Início</p>
+                                  <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-2">
+                              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Data de Fim</p>
+                                  <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-2">
+                              <DollarSign className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Valor do Contrato</p>
+                                  <p className="font-medium">{formatCurrency(contract.value)}</p>
+                              </div>
+                          </div>
+                          {isAdmin && (
+                            <div className="flex items-start gap-2">
+                              <BadgeCheck className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                <div>
+                                    <p className="text-muted-foreground">Status do Contrato</p>
+                                    <Select value={contract.status} onValueChange={(value: ContractStatus) => handleStatusChange(value)}>
+                                      <SelectTrigger className="w-[180px] h-9 mt-1">
+                                        <SelectValue placeholder="Alterar status" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="Ativo">Ativo</SelectItem>
+                                        <SelectItem value="Inativo">Inativo</SelectItem>
+                                      </SelectContent>
+                                    </Select>
                                 </div>
-                                <DialogFooter>
-                                  <Button type="button" variant="outline" onClick={() => setEditContractDialogOpen(false)}>Cancelar</Button>
-                                  <Button type="submit">Salvar Alterações</Button>
-                                </DialogFooter>
-                              </form>
-                           </DialogContent>
-                        </Dialog>
-                      )}
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-y-6 gap-x-4 text-sm">
-                       <div className="flex items-start gap-2">
-                          <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
-                          <div>
-                              <p className="text-muted-foreground">Número do Contrato</p>
-                              <p className="font-medium">{contract.id}</p>
-                          </div>
-                      </div>
-                      <div className="flex items-start gap-2">
-                          <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
-                          <div>
-                              <p className="text-muted-foreground">PAC</p>
-                              <p className="font-medium">{contract.pac}</p>
-                          </div>
-                      </div>
-                       <div className="flex items-start gap-2">
-                          <Hash className="h-5 w-5 text-muted-foreground mt-0.5" />
-                          <div>
-                              <p className="text-muted-foreground">Nº SEI</p>
-                              <p className="font-medium">{contract.sei}</p>
-                          </div>
-                      </div>
-                      <div className="flex items-start gap-2">
-                          <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-                          <div>
-                              <p className="text-muted-foreground">Data de Início</p>
-                              <p className="font-medium">{new Date(contract.startDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-                          </div>
-                      </div>
-                      <div className="flex items-start gap-2">
-                          <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-                          <div>
-                              <p className="text-muted-foreground">Data de Fim</p>
-                              <p className="font-medium">{new Date(contract.endDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-                          </div>
-                      </div>
-                      <div className="flex items-start gap-2">
-                          <DollarSign className="h-5 w-5 text-muted-foreground mt-0.5" />
-                          <div>
-                              <p className="text-muted-foreground">Valor do Contrato</p>
-                              <p className="font-medium">{formatCurrency(contract.value)}</p>
-                          </div>
-                      </div>
-                      {isAdmin && (
-                        <div className="flex items-start gap-2">
-                          <BadgeCheck className="h-5 w-5 text-muted-foreground mt-0.5" />
-                            <div>
-                                <p className="text-muted-foreground">Status do Contrato</p>
-                                <Select value={contract.status} onValueChange={(value: ContractStatus) => handleStatusChange(value)}>
-                                  <SelectTrigger className="w-[180px] h-9 mt-1">
-                                    <SelectValue placeholder="Alterar status" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="Ativo">Ativo</SelectItem>
-                                    <SelectItem value="Inativo">Inativo</SelectItem>
-                                  </SelectContent>
-                                </Select>
                             </div>
-                        </div>
-                      )}
-                  </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos &amp; Condições</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg"><Shield className="h-5 w-5" /> Acesso &amp; Responsáveis</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div>
-                            <h4 className="font-semibold">Seção Responsável</h4>
-                            <p className="text-muted-foreground">{contract.section}</p>
-                        </div>
-                        <div>
-                            <h4 className="font-semibold">Gestores do Contrato</h4>
-                            <ul className="list-disc pl-5 text-muted-foreground">
-                               {contract.managerIds.map(id => {
-                                 const manager = users.find(u => u.id === id);
-                                 return <li key={id}>{manager ? manager.name : 'Usuário desconhecido'}</li>
-                               })}
-                               {contract.managerIds.length === 0 && <p className="text-sm">Nenhum gestor atribuído.</p>}
-                            </ul>
-                        </div>
-                    </CardContent>
-                </Card>
+                          )}
+                      </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos &amp; Condições</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
+                        </CardContent>
+                    </Card>
+                </div>
+                <div className="lg:col-span-1 grid gap-6 content-start">
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg"><Shield className="h-5 w-5" /> Acesso &amp; Responsáveis</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div>
+                                <h4 className="font-semibold">Seção Responsável</h4>
+                                <p className="text-muted-foreground">{contract.section}</p>
+                            </div>
+                            <div>
+                                <h4 className="font-semibold">Gestores do Contrato</h4>
+                                <ul className="list-disc pl-5 text-muted-foreground">
+                                   {contract.managerIds.map(id => {
+                                     const manager = users.find(u => u.id === id);
+                                     return <li key={id}>{manager ? manager.name : 'Usuário desconhecido'}</li>
+                                   })}
+                                   {contract.managerIds.length === 0 && <p className="text-sm">Nenhum gestor atribuído.</p>}
+                                </ul>
+                            </div>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg"><DollarSign className="h-5 w-5" /> Resumo Financeiro</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4 text-sm">
+                           <div className="flex items-center justify-between border-b pb-2">
+                                <span className="text-muted-foreground flex items-center gap-2"><Receipt className="h-4 w-4"/> Valor Total Faturado</span>
+                                <span className="font-semibold">{formatCurrency(financialSummary.totalBilled)}</span>
+                            </div>
+                             <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground flex items-center gap-2"><Wallet className="h-4 w-4"/> Saldo Disponível</span>
+                                <span className="font-semibold text-green-600">{formatCurrency(financialSummary.availableBalance)}</span>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
           </TabsContent>
 
