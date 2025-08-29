@@ -16,13 +16,13 @@ export function useContracts() {
       if (storedContracts) {
         setContracts(JSON.parse(storedContracts));
       } else {
-        // Se não houver nada no localStorage, inicializa com os dados mockados
+        // If nothing is in localStorage, initialize with the (now empty) initial data
         setContracts(initialContracts);
         localStorage.setItem(CONTRACTS_STORAGE_KEY, JSON.stringify(initialContracts));
       }
     } catch (error) {
       console.error("Failed to access localStorage or parse contracts", error);
-      // Em caso de erro (ex: SSR, localStorage desabilitado), usa os dados iniciais
+      // In case of error (eg SSR, disabled localStorage), use initial data
       setContracts(initialContracts);
     } finally {
         setLoading(false);
