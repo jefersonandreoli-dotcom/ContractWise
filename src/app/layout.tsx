@@ -16,7 +16,7 @@ const sourceCodePro = Source_Code_Pro({
 });
 
 export const metadata: Metadata = {
-  title: 'ContractWise',
+  title: 'A1 - Gestão de Contratos',
   description: 'Gestão Inteligente de Contratos',
 };
 
