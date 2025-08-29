@@ -361,7 +361,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                                         <br/><br/>
                                         <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md">
                                           <AlertTriangle className="h-5 w-5" />
-                                          <p>Esta ação não poderá ser desfeita.</p>
+                                          <span>Esta ação não poderá ser desfeita.</span>
                                         </div>
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
