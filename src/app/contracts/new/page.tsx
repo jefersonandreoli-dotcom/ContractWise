@@ -70,11 +70,14 @@ export default function NewContractPage() {
       const workbook = XLSX.read(data, { type: 'array' });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const json = XLSX.utils.sheet_to_json(worksheet);
-
+      
       const expectedHeaders = ['Numero do Item', 'Descrição', 'Unid', 'Qtde', 'Material', 'MO'];
-      const actualHeaders = Object.keys(json[0] as any);
-      const missingHeaders = expectedHeaders.filter(h => !actualHeaders.includes(h));
+      
+      // Get header from the first row and trim them
+      const header: string[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 })[0] as string[];
+      const trimmedHeaders = header.map(h => typeof h === 'string' ? h.trim() : h);
+
+      const missingHeaders = expectedHeaders.filter(h => !trimmedHeaders.includes(h));
 
       if (missingHeaders.length > 0) {
         toast({
@@ -85,6 +88,8 @@ export default function NewContractPage() {
         setFileName(null);
         return;
       }
+      
+      const json = XLSX.utils.sheet_to_json(worksheet);
       
       const newItems: ContractItem[] = json.map((row: any) => ({
         id: String(row['Numero do Item']),
