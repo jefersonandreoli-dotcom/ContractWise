@@ -19,6 +19,7 @@ import { Badge } from './ui/badge';
 import { FilePlus, Package, BarChart, Save } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { cn } from '@/lib/utils';
+import { useData } from '@/hooks/use-data';
 
 
 // This component now receives the full list of measurements for the contract
@@ -35,6 +36,7 @@ export default function ServiceOrderDetails({
   onMeasurementsChange: (measurements: Measurement[]) => void;
 }) {
   const { toast } = useToast();
+  const { currentUser } = useData();
   
   // Local state for measurements specific to this OS, filtered from the global list
   const osMeasurements = useMemo(() => {
@@ -55,6 +57,12 @@ export default function ServiceOrderDetails({
       setPendingMeasurements(initialPending);
     }
   }, [serviceOrder, osMeasurements]);
+  
+  const canEdit = useMemo(() => {
+    if (!currentUser) return false;
+    if (serviceOrder?.status !== 'Aberta') return false;
+    return ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
+  }, [currentUser, serviceOrder]);
 
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
@@ -153,8 +161,6 @@ export default function ServiceOrderDetails({
     return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
   }
   
-  const isConcluded = serviceOrder.status === 'Concluída';
-  
   return (
       <div className="space-y-6">
         <div>
@@ -175,9 +181,9 @@ export default function ServiceOrderDetails({
             </div>
         </div>
 
-        <Tabs defaultValue={isConcluded ? 'history' : 'add-measurement'}>
-            <TabsList className={cn("grid w-full", isConcluded ? "grid-cols-1" : "grid-cols-2")}>
-                {!isConcluded && (
+        <Tabs defaultValue={canEdit ? 'add-measurement' : 'history'}>
+            <TabsList className={cn("grid w-full", !canEdit ? "grid-cols-1" : "grid-cols-2")}>
+                {canEdit && (
                   <TabsTrigger value="add-measurement">
                       <FilePlus className="mr-2 h-4 w-4" /> Registrar/Editar Medições
                   </TabsTrigger>
@@ -187,7 +193,7 @@ export default function ServiceOrderDetails({
                 </TabsTrigger>
             </TabsList>
             
-            {!isConcluded && (
+            {canEdit && (
               <TabsContent value="add-measurement" className="pt-6">
                   <Card>
                       <CardHeader>

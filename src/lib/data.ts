@@ -1,6 +1,83 @@
-import { Contract, ServiceOrder, Measurement, MeasurementBulletin } from './types';
+import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User } from './types';
 
-export const contracts: Contract[] = [];
-export const serviceOrders: ServiceOrder[] = [];
-export const measurements: Measurement[] = [];
-export const bulletins: MeasurementBulletin[] = [];
+// --- USERS ---
+export const users: User[] = [
+  { id: 'user-1', name: 'Admin Geral', email: 'admin@corp.com', role: 'ADM', avatarUrl: 'https://i.pravatar.cc/150?u=user-1' },
+  { id: 'user-2', name: 'Ana Costa (Chefe)', email: 'ana.costa@corp.com', role: 'Chefe de Serviço', section: 'Engenharia Civil', avatarUrl: 'https://i.pravatar.cc/150?u=user-2' },
+  { id: 'user-3', name: 'Bruno Lima (Chefe)', email: 'bruno.lima@corp.com', role: 'Chefe de Serviço', section: 'Engenharia Elétrica', avatarUrl: 'https://i.pravatar.cc/150?u=user-3' },
+  { id: 'user-4', name: 'Carlos Dias (Gestor)', email: 'carlos.dias@corp.com', role: 'Gestor', avatarUrl: 'https://i.pravatar.cc/150?u=user-4' },
+  { id: 'user-5', name: 'Daniela Souza (Gestora)', email: 'daniela.souza@corp.com', role: 'Gestor', avatarUrl: 'https://i.pravatar.cc/150?u=user-5' },
+  { id: 'user-6', name: 'Eduardo Reis (Gestor)', email: 'eduardo.reis@corp.com', role: 'Gestor', avatarUrl: 'https://i.pravatar.cc/150?u=user-6' },
+];
+
+// --- CONTRACTS ---
+export const contracts: Contract[] = [
+  {
+    id: 'CON-001',
+    title: 'Reforma Estrutural Edifício Central',
+    client: { name: 'Alpha Empreendimentos', logoUrl: 'https://placehold.co/32x32/1E40AF/FFFFFF/png?text=A' },
+    startDate: '2024-01-15',
+    endDate: '2024-12-20',
+    value: 1250000,
+    status: 'Active',
+    terms: 'Pagamento em 12 parcelas mensais. Multa de 2% por atraso.',
+    section: 'Engenharia Civil',
+    managerIds: ['user-4', 'user-5'],
+    items: [
+      { id: "1.1", name: "Fundações - Sapatas", unit: "m³", quantity: 150, materialCost: 350, laborCost: 150 },
+      { id: "1.2", name: "Estrutura de Concreto Armado", unit: "m³", quantity: 400, materialCost: 450, laborCost: 200 },
+      { id: "2.1", name: "Alvenaria Estrutural", unit: "m²", quantity: 2500, materialCost: 50, laborCost: 35 },
+    ],
+  },
+  {
+    id: 'CON-002',
+    title: 'Instalação Elétrica - Ala Norte',
+    client: { name: 'Beta Logística', logoUrl: 'https://placehold.co/32x32/34D399/FFFFFF/png?text=B' },
+    startDate: '2024-03-01',
+    endDate: '2024-08-31',
+    value: 480000,
+    status: 'Active',
+    terms: 'Sinal de 30% e o restante na conclusão.',
+    section: 'Engenharia Elétrica',
+    managerIds: ['user-6'],
+    items: [
+       { id: "3.1", name: "Distribuição de Força e Luz", unit: "m", quantity: 5000, materialCost: 25, laborCost: 15 },
+       { id: "3.2", name: "Montagem de Quadros Elétricos", unit: "un", quantity: 10, materialCost: 8000, laborCost: 2500 },
+       { id: "3.3", name: "Sistema de Aterramento", unit: "conj", quantity: 1, materialCost: 15000, laborCost: 10000 },
+    ],
+  },
+   {
+    id: 'CON-003',
+    title: 'Manutenção Preventiva Ar-Condicionado',
+    client: { name: 'Gama Shoppings' },
+    startDate: '2023-05-10',
+    endDate: '2024-05-09',
+    value: 80000,
+    status: 'Expired',
+    terms: 'Contrato anual com pagamentos mensais.',
+    section: 'Engenharia Elétrica',
+    managerIds: ['user-6'],
+    items: [
+       { id: "4.1", name: "Limpeza de Filtros", unit: "un", quantity: 200, materialCost: 5, laborCost: 25 },
+       { id: "4.2", name: "Recarga de Gás", unit: "kg", quantity: 50, materialCost: 150, laborCost: 50 },
+    ],
+  },
+];
+
+// --- SERVICE ORDERS ---
+export const serviceOrders: ServiceOrder[] = [
+  { id: 'OS-001', contractId: 'CON-001', title: 'Medição Inicial das Fundações', description: 'Levantamento e medição das sapatas executadas na primeira quinzena.', status: 'Concluída', createdAt: '2024-01-30' },
+  { id: 'OS-002', contractId: 'CON-001', title: ' concretagem do 1º Pavimento', description: 'Medição do volume de concreto utilizado no primeiro pavimento.', status: 'Aberta', createdAt: '2024-02-18' },
+  { id: 'OS-003', contractId: 'CON-002', title: 'Lançamento de Cabos - Térreo', description: 'Medir a quantidade de cabos lançados no andar térreo.', status: 'Aberta', createdAt: '2024-03-25' },
+];
+
+// --- MEASUREMENTS ---
+export const measurements: Measurement[] = [
+  { id: 'M-001', serviceOrderId: 'OS-001', contractItemId: '1.1', date: '2024-01-29', measuredValue: 80, notes: 'Blocos A e B' },
+  { id: 'M-002', serviceOrderId: 'OS-001', contractItemId: '1.2', date: '2024-01-29', measuredValue: 120, notes: 'Pilares e vigas do subsolo' },
+];
+
+// --- BULLETINS ---
+export const bulletins: MeasurementBulletin[] = [
+    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'] }
+];

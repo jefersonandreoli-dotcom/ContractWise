@@ -7,6 +7,8 @@ import {
   User,
   Settings,
   LogOut,
+  ChevronDown,
+  Shield,
 } from 'lucide-react';
 
 import {
@@ -17,11 +19,18 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useData } from '@/hooks/use-data';
 
 export default function Header() {
+  const { currentUser, users, setCurrentUserId } = useData();
+
+  const canCreateContract = currentUser && ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 max-w-screen-2xl items-center">
@@ -32,27 +41,52 @@ export default function Header() {
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">
-          <Button asChild>
-            <Link href="/contracts/new">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Novo Contrato
-            </Link>
-          </Button>
+          {canCreateContract && (
+            <Button asChild>
+              <Link href="/contracts/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Novo Contrato
+              </Link>
+            </Button>
+          )}
+
+           <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+               <Button variant="outline">
+                  <Shield className="mr-2 h-4 w-4" />
+                  {currentUser?.role || 'Selecionar Perfil'}
+                  <ChevronDown className="ml-2 h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end">
+              <DropdownMenuLabel>Trocar de Perfil</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={currentUser?.id} onValueChange={setCurrentUserId}>
+                {users.map(user => (
+                   <DropdownMenuRadioItem key={user.id} value={user.id}>
+                     {user.name} ({user.role})
+                   </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src="https://i.pravatar.cc/150?u=a042581f4e29026704d" alt="@user" />
-                  <AvatarFallback>U</AvatarFallback>
+                  <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name} />
+                  <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Usuário</p>
+                  <p className="text-sm font-medium leading-none">{currentUser?.name}</p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    usuario@exemplo.com
+                    {currentUser?.email}
                   </p>
                 </div>
               </DropdownMenuLabel>

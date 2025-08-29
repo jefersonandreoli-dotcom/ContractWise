@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Contract, ContractItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useData } from '@/hooks/use-data';
-import { UploadCloud, File, X, Trash2 } from 'lucide-react';
+import { UploadCloud, File, X, Trash2, Users } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -31,6 +31,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Checkbox } from '@/components/ui/checkbox';
+
 
 const contractSchema = z.object({
   title: z.string().min(1, 'O título é obrigatório.'),
@@ -38,6 +47,7 @@ const contractSchema = z.object({
   startDate: z.string().min(1, 'A data de início é obrigatória.'),
   endDate: z.string().min(1, 'A data de fim é obrigatória.'),
   terms: z.string().optional(),
+  section: z.string().min(1, 'A seção é obrigatória.'),
 });
 
 type ContractFormValues = z.infer<typeof contractSchema>;
@@ -45,9 +55,11 @@ type ContractFormValues = z.infer<typeof contractSchema>;
 export default function NewContractPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addContract, contracts } = useData();
+  const { addContract, contracts, users, currentUser } = useData();
   const [items, setItems] = useState<ContractItem[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [selectedManagers, setSelectedManagers] = useState<string[]>([]);
+  
   const {
     control,
     handleSubmit,
@@ -60,6 +72,7 @@ export default function NewContractPage() {
       startDate: '',
       endDate: '',
       terms: '',
+      section: currentUser?.role === 'Chefe de Serviço' ? currentUser.section : '',
     },
   });
 
@@ -74,7 +87,6 @@ export default function NewContractPage() {
       
       const expectedHeaders = ['Numero do Item', 'Descrição', 'Unid', 'Qtde', 'Material', 'MO'];
       
-      // Get header from the first row and trim them
       const header: string[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 })[0] as string[];
       const trimmedHeaders = header.map(h => typeof h === 'string' ? h.trim() : h);
 
@@ -133,6 +145,11 @@ export default function NewContractPage() {
   };
 
   const onSubmit = (data: ContractFormValues) => {
+    if (currentUser?.role === 'Gestor') {
+      toast({ variant: 'destructive', title: 'Acesso Negado', description: 'Você não tem permissão para criar contratos.'});
+      return;
+    }
+
     const totalValue = items.reduce((sum, item) => sum + item.quantity * (item.materialCost + item.laborCost), 0);
 
     const newContract: Contract = {
@@ -145,6 +162,8 @@ export default function NewContractPage() {
       status: 'Pending',
       terms: data.terms || '',
       items: items,
+      section: data.section,
+      managerIds: selectedManagers,
     };
 
     addContract(newContract);
@@ -162,6 +181,25 @@ export default function NewContractPage() {
   }
 
   const totalValue = items.reduce((sum, item) => sum + item.quantity * (item.materialCost + item.laborCost), 0);
+  
+  const availableSections = Array.from(new Set(users.filter(u => u.role === 'Chefe de Serviço').map(u => u.section)));
+  const availableManagers = users.filter(u => u.role === 'Gestor');
+
+  if (!currentUser || ['Gestor'].includes(currentUser.role)) {
+    return (
+      <div className="container mx-auto py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>Acesso Negado</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p>Você não tem permissão para criar novos contratos.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
 
   return (
     <div className="container mx-auto py-10">
@@ -211,6 +249,30 @@ export default function NewContractPage() {
                 />
                 {errors.endDate && <p className="text-sm text-destructive">{errors.endDate.message}</p>}
               </div>
+
+               <div className="space-y-2">
+                <Label htmlFor="section">Seção Responsável</Label>
+                 <Controller
+                  name="section"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={currentUser.role === 'Chefe de Serviço'}>
+                      <SelectTrigger id="section">
+                        <SelectValue placeholder="Selecione a seção" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableSections.map(section => (
+                          <SelectItem key={section} value={section}>{section}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
+              </div>
+              <div></div>
+
+
               <div className="md:col-span-2 space-y-2">
                  <Label htmlFor="terms">Termos e Condições</Label>
                  <Controller
@@ -226,6 +288,30 @@ export default function NewContractPage() {
                   />
               </div>
             </div>
+            
+             <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5"/> Gestores do Contrato</CardTitle>
+                <CardDescription>Selecione os gestores que terão acesso a este contrato.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {availableManagers.map(manager => (
+                   <div key={manager.id} className="flex items-center space-x-2">
+                    <Checkbox 
+                      id={`manager-${manager.id}`} 
+                      onCheckedChange={(checked) => {
+                          setSelectedManagers(prev => 
+                            checked 
+                              ? [...prev, manager.id] 
+                              : prev.filter(id => id !== manager.id)
+                          );
+                      }}
+                    />
+                    <Label htmlFor={`manager-${manager.id}`} className="font-normal">{manager.name}</Label>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
 
             <Card>
                 <CardHeader>

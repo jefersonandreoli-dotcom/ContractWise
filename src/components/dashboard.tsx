@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Activity, DollarSign, FileText, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
 import { useData } from '@/hooks/use-data';
 import { Skeleton } from './ui/skeleton';
+import { Contract } from '@/lib/types';
 
 interface DashboardStats {
   totalValue: number;
@@ -17,11 +18,27 @@ interface DashboardStats {
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const { contracts, measurements, serviceOrders, loading } = useData();
+  const { contracts, measurements, serviceOrders, loading, currentUser } = useData();
+  
+  const visibleContracts = useMemo(() => {
+    if (!currentUser) return [];
+    
+    switch (currentUser.role) {
+      case 'ADM':
+        return contracts;
+      case 'Chefe de Serviço':
+        return contracts.filter(c => c.section === currentUser.section);
+      case 'Gestor':
+        return contracts.filter(c => c.managerIds.includes(currentUser.id));
+      default:
+        return [];
+    }
+  }, [contracts, currentUser]);
+
 
   useEffect(() => {
     if (!loading) {
-      const activeContracts = contracts.filter((c) => c.status === 'Active' || c.status === 'Pending');
+      const activeContracts = visibleContracts.filter((c) => c.status === 'Active' || c.status === 'Pending');
       const totalValue = activeContracts.reduce((sum, c) => sum + c.value, 0);
 
       const expiringSoonCount = activeContracts.filter((c) => {
@@ -51,7 +68,7 @@ export default function Dashboard() {
         recentMeasurementsValue,
       });
     }
-  }, [contracts, measurements, serviceOrders, loading]);
+  }, [visibleContracts, measurements, serviceOrders, loading]);
 
   if (loading || !stats) {
     return (
@@ -91,7 +108,7 @@ export default function Dashboard() {
               {stats.totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </div>
             <p className="text-xs text-muted-foreground">
-              Em todos os contratos ativos
+              Soma dos contratos visíveis
             </p>
           </CardContent>
         </Card>
@@ -105,7 +122,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-bold">+{stats.activeContracts}</div>
             <p className="text-xs text-muted-foreground">
-              Contratos gerenciados atualmente
+              Número de contratos visíveis
             </p>
           </CardContent>
         </Card>
@@ -149,11 +166,11 @@ export default function Dashboard() {
           <CardHeader>
             <CardTitle>Contratos Recentes</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Mostrando os 5 contratos iniciados mais recentemente.
+              Mostrando os 5 contratos visíveis mais recentes.
             </p>
           </CardHeader>
           <CardContent>
-             <ContractsTable contracts={contracts.slice(0, 5)} showViewAll={true} />
+             <ContractsTable contracts={visibleContracts.slice(0, 5)} showViewAll={true} />
           </CardContent>
         </Card>
       </div>

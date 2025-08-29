@@ -22,6 +22,8 @@ export interface Contract {
   status: ContractStatus;
   terms: string;
   items: ContractItem[];
+  section: string;
+  managerIds: string[];
 }
 
 export interface Measurement {
@@ -50,4 +52,15 @@ export interface MeasurementBulletin {
   name: string;
   contractId: string;
   serviceOrderIds: string[];
+}
+
+export type UserRole = 'ADM' | 'Chefe de Serviço' | 'Gestor';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  section?: string; // Only for 'Chefe de Serviço'
+  avatarUrl?: string;
 }

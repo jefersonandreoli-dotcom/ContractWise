@@ -15,6 +15,8 @@ import {
   Package,
   ArrowRight,
   Pencil,
+  Users,
+  Shield,
 } from 'lucide-react';
 import { Contract, Measurement, ServiceOrder, ServiceOrderStatus } from '@/lib/types';
 import {
@@ -87,6 +89,8 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
     serviceOrders,
     measurements,
     bulletins,
+    users,
+    currentUser,
     addServiceOrder,
     updateServiceOrder,
     addBulletin,
@@ -106,6 +110,11 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
   const contractServiceOrders = useMemo(() => getServiceOrdersByContract(contract.id), [serviceOrders, contract.id, getServiceOrdersByContract]);
   const contractMeasurements = useMemo(() => getMeasurementsByContract(contract.id), [measurements, contract.id, getMeasurementsByContract]);
   const contractBulletins = useMemo(() => getBulletinsByContract(contract.id), [bulletins, contract.id, getBulletinsByContract]);
+  
+  const canEdit = useMemo(() => {
+    if (!currentUser) return false;
+    return ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
+  }, [currentUser]);
 
   const itemBalances = useMemo(() => {
     const balances = new Map<string, number>();
@@ -253,32 +262,34 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                   <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Ordens de Serviço (OS)</CardTitle>
                   <CardDescription>Gerencie as solicitações de serviço e suas medições para este contrato.</CardDescription>
                 </div>
-                <Dialog open={isNewOsDialogOpen} onOpenChange={setNewOsDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button><FilePlus className="mr-2 h-4 w-4" /> Nova OS</Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Nova Ordem de Serviço</DialogTitle>
-                      <DialogDescription>Crie uma nova OS para rastrear um serviço específico.</DialogDescription>
-                    </DialogHeader>
-                    <form id="new-service-order-form" onSubmit={handleAddServiceOrder}>
-                      <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="title">Título da OS</Label>
-                          <Input id="title" name="title" placeholder="ex: Desenvolvimento de novo módulo" required />
+                {canEdit && (
+                  <Dialog open={isNewOsDialogOpen} onOpenChange={setNewOsDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button><FilePlus className="mr-2 h-4 w-4" /> Nova OS</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Nova Ordem de Serviço</DialogTitle>
+                        <DialogDescription>Crie uma nova OS para rastrear um serviço específico.</DialogDescription>
+                      </DialogHeader>
+                      <form id="new-service-order-form" onSubmit={handleAddServiceOrder}>
+                        <div className="space-y-4 py-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="title">Título da OS</Label>
+                            <Input id="title" name="title" placeholder="ex: Desenvolvimento de novo módulo" required />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="description">Descrição</Label>
+                            <Textarea id="description" name="description" placeholder="Detalhe o escopo do serviço..." />
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="description">Descrição</Label>
-                          <Textarea id="description" name="description" placeholder="Detalhe o escopo do serviço..." />
-                        </div>
-                      </div>
-                      <DialogFooter>
-                        <Button type="submit" form="new-service-order-form">Salvar OS</Button>
-                      </DialogFooter>
-                    </form>
-                  </DialogContent>
-                </Dialog>
+                        <DialogFooter>
+                          <Button type="submit" form="new-service-order-form">Salvar OS</Button>
+                        </DialogFooter>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
+                )}
               </CardHeader>
               <CardContent>
                 <Table>
@@ -305,7 +316,7 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                                 Detalhes <ArrowRight className="ml-2 h-4 w-4" />
                               </Link>
                             </Button>
-                            {os.status === 'Aberta' && (
+                            {os.status === 'Aberta' && canEdit && (
                               <>
                                 <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)}>
                                   <Pencil className="h-4 w-4" />
@@ -388,6 +399,27 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                         <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
                     </CardContent>
                 </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-lg"><Shield className="h-5 w-5" /> Acesso &amp; Responsáveis</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div>
+                            <h4 className="font-semibold">Seção Responsável</h4>
+                            <p className="text-muted-foreground">{contract.section}</p>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold">Gestores do Contrato</h4>
+                            <ul className="list-disc pl-5 text-muted-foreground">
+                               {contract.managerIds.map(id => {
+                                 const manager = users.find(u => u.id === id);
+                                 return <li key={id}>{manager ? manager.name : 'Usuário desconhecido'}</li>
+                               })}
+                               {contract.managerIds.length === 0 && <p className="text-sm">Nenhum gestor atribuído.</p>}
+                            </ul>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
           </TabsContent>
 
@@ -441,58 +473,60 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                     <CardTitle className="flex items-center gap-2"><Book className="h-5 w-5" /> Boletins de Medição</CardTitle>
                     <CardDescription>Agrupe Ordens de Serviço concluídas para faturamento e relatório.</CardDescription>
                  </div>
-                 <Dialog open={isNewBulletinDialogOpen} onOpenChange={setNewBulletinDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button><PlusCircle className="mr-2 h-4 w-4"/> Novo Boletim</Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[500px]">
-                      <DialogHeader>
-                        <DialogTitle>Novo Boletim de Medição</DialogTitle>
-                        <DialogDescription>
-                          Crie um novo boletim agrupando as Ordens de Serviço que foram concluídas.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <form id="new-bulletin-form" onSubmit={handleCreateBulletin}>
-                        <div className="space-y-4 py-4">
-                           <div className="space-y-2">
-                            <Label htmlFor="bulletin-name">Nome do Boletim</Label>
-                            <Input id="bulletin-name" name="bulletin-name" placeholder="Ex: Medição de Maio/24" required />
-                          </div>
-                          <div className="space-y-2">
-                             <Label>Ordens de Serviço Concluídas</Label>
-                             <Card className="max-h-64 overflow-y-auto">
-                                <CardContent className="p-3">
-                                  {availableOsForBulletin.length > 0 ? (
-                                    availableOsForBulletin.map(os => (
-                                      <div key={os.id} className="flex items-center space-x-2 py-2 border-b last:border-b-0">
-                                        <Checkbox 
-                                          id={`os-check-${os.id}`} 
-                                          onCheckedChange={(checked) => {
-                                            setSelectedOsForBulletin(prev => ({...prev, [os.id]: !!checked}))
-                                          }}
-                                        />
-                                        <Label htmlFor={`os-check-${os.id}`} className="flex-1 cursor-pointer">
-                                          <div className="flex justify-between">
-                                            <span>{os.title}</span>
-                                            <span className="text-muted-foreground font-mono text-xs">{os.id}</span>
-                                          </div>
-                                        </Label>
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <p className="text-sm text-muted-foreground text-center py-4">Nenhuma OS concluída disponível para medição.</p>
-                                  )}
-                                </CardContent>
-                             </Card>
-                          </div>
-                        </div>
-                      </form>
-                      <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setNewBulletinDialogOpen(false)}>Cancelar</Button>
-                        <Button type="submit" form="new-bulletin-form">Criar Boletim</Button>
-                      </DialogFooter>
-                    </DialogContent>
-                 </Dialog>
+                 {canEdit && (
+                    <Dialog open={isNewBulletinDialogOpen} onOpenChange={setNewBulletinDialogOpen}>
+                        <DialogTrigger asChild>
+                        <Button><PlusCircle className="mr-2 h-4 w-4"/> Novo Boletim</Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[500px]">
+                        <DialogHeader>
+                            <DialogTitle>Novo Boletim de Medição</DialogTitle>
+                            <DialogDescription>
+                            Crie um novo boletim agrupando as Ordens de Serviço que foram concluídas.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <form id="new-bulletin-form" onSubmit={handleCreateBulletin}>
+                            <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="bulletin-name">Nome do Boletim</Label>
+                                <Input id="bulletin-name" name="bulletin-name" placeholder="Ex: Medição de Maio/24" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Ordens de Serviço Concluídas</Label>
+                                <Card className="max-h-64 overflow-y-auto">
+                                    <CardContent className="p-3">
+                                    {availableOsForBulletin.length > 0 ? (
+                                        availableOsForBulletin.map(os => (
+                                        <div key={os.id} className="flex items-center space-x-2 py-2 border-b last:border-b-0">
+                                            <Checkbox 
+                                            id={`os-check-${os.id}`} 
+                                            onCheckedChange={(checked) => {
+                                                setSelectedOsForBulletin(prev => ({...prev, [os.id]: !!checked}))
+                                            }}
+                                            />
+                                            <Label htmlFor={`os-check-${os.id}`} className="flex-1 cursor-pointer">
+                                            <div className="flex justify-between">
+                                                <span>{os.title}</span>
+                                                <span className="text-muted-foreground font-mono text-xs">{os.id}</span>
+                                            </div>
+                                            </Label>
+                                        </div>
+                                        ))
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground text-center py-4">Nenhuma OS concluída disponível para medição.</p>
+                                    )}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                            </div>
+                        </form>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setNewBulletinDialogOpen(false)}>Cancelar</Button>
+                            <Button type="submit" form="new-bulletin-form">Criar Boletim</Button>
+                        </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                 )}
               </CardHeader>
                <CardContent>
                 {contractBulletins.length > 0 ? (
