@@ -18,8 +18,10 @@ import {
   Users,
   Shield,
   BadgeCheck,
+  FileDown,
 } from 'lucide-react';
-import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus } from '@/lib/types';
+import * as XLSX from 'xlsx';
+import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -74,12 +76,6 @@ const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Cancelada: 'bg-gray-100 text-gray-800 border-gray-200',
 };
 
-// New type for Measurement Bulletins
-interface MeasurementBulletin {
-  id: string;
-  name: string;
-  serviceOrderIds: string[];
-}
 
 interface ContractDetailsProps {
   contract: Contract;
@@ -250,7 +246,115 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
       description: `O status do contrato foi alterado para "${newStatus}".`,
     });
   };
-  
+
+  const handleExportBulletin = (bulletin: MeasurementBulletin) => {
+    const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+    
+    const consolidatedItems = bulletinMeasurements.reduce((acc, m) => {
+      const itemInfo = contract.items.find(i => i.id === m.contractItemId);
+      if (!itemInfo) return acc;
+      
+      const price = itemInfo.materialCost + itemInfo.laborCost;
+      const existing = acc.get(m.contractItemId);
+
+      if (existing) {
+        existing.measuredValue += m.measuredValue;
+        existing.totalValue += m.measuredValue * price;
+      } else {
+        acc.set(m.contractItemId, { 
+          name: itemInfo.name,
+          unit: itemInfo.unit,
+          measuredValue: m.measuredValue,
+          unitPrice: price,
+          totalValue: m.measuredValue * price
+        });
+      }
+      return acc;
+    }, new Map<string, { name: string, unit: string, measuredValue: number, unitPrice: number, totalValue: number }>());
+
+    const dataForSheet = Array.from(consolidatedItems.entries()).map(([itemId, data]) => ({
+      'Item': itemId,
+      'Descrição': data.name,
+      'Unidade': data.unit,
+      'Qtde Medida': data.measuredValue,
+      'Preço Unitário': data.unitPrice,
+      'Valor Total': data.totalValue,
+    }));
+    
+    const totalValue = dataForSheet.reduce((sum, item) => sum + item['Valor Total'], 0);
+
+    // --- Create Excel Sheet ---
+    const wb = XLSX.utils.book_new();
+    
+    // Create worksheet
+    const wsData = [
+      ["Boletim de Medição"],
+      [bulletin.name],
+      [],
+      ["Contrato:", contract.title],
+      ["Cliente:", contract.client.name],
+      [],
+      ["Item", "Descrição", "Unidade", "Qtde Medida", "Preço Unitário", "Valor Total"],
+      ...dataForSheet.map(item => [
+        item.Item, 
+        item.Descrição, 
+        item.Unidade, 
+        item['Qtde Medida'], 
+        item['Preço Unitário'],
+        item['Valor Total']
+      ]),
+      [],
+      ["", "", "", "", "VALOR TOTAL DO BOLETIM:", totalValue]
+    ];
+    
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+    // Styling and formatting
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }, // Title
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } }, // Bulletin Name
+    ];
+    
+    ws['A1'].s = { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center' } };
+    ws['A2'].s = { font: { sz: 14 }, alignment: { horizontal: 'center' } };
+    ws['A4'].s = { font: { bold: true } };
+    ws['A5'].s = { font: { bold: true } };
+
+    // Header row style
+    ['A7', 'B7', 'C7', 'D7', 'E7', 'F7'].forEach(cell => {
+      ws[cell].s = { font: { bold: true }, alignment: { horizontal: 'center' } };
+    });
+    
+    // Total row style
+    const totalRowIndex = dataForSheet.length + 8;
+    ws[`E${totalRowIndex}`].s = { font: { bold: true } };
+    ws[`F${totalRowIndex}`].s = { font: { bold: true }, numFmt: '"R$"#,##0.00' };
+
+    // Format currency columns
+    for (let i = 0; i < dataForSheet.length; i++) {
+        const row = 8 + i;
+        if(ws[`E${row}`]) ws[`E${row}`].t = 'n'; ws[`E${row}`].z = '"R$"#,##0.00';
+        if(ws[`F${row}`]) ws[`F${row}`].t = 'n'; ws[`F${row}`].z = '"R$"#,##0.00';
+    }
+    
+    // Set column widths
+    ws['!cols'] = [
+      { wch: 10 }, // Item
+      { wch: 40 }, // Descrição
+      { wch: 10 }, // Unidade
+      { wch: 15 }, // Qtde Medida
+      { wch: 15 }, // Preço Unitário
+      { wch: 15 }, // Valor Total
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, "Boletim de Medição");
+    
+    // Download the file
+    XLSX.writeFile(wb, `Boletim_${bulletin.name.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
+
+    toast({ title: 'Exportação Concluída', description: 'O download do arquivo Excel foi iniciado.'});
+  };
+
   const availableOsForBulletin = contractServiceOrders.filter(os => 
     os.status === 'Concluída' && !contractBulletins.some(b => b.serviceOrderIds.includes(os.id))
   );
@@ -359,12 +463,12 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                                         A OS "{os.title}" será marcada como "Concluída" e poderá ser incluída em um boletim de medição.
                                         Após a finalização, não será mais possível adicionar novas medições a ela.
                                       </AlertDialogDescription>
-                                      <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md mt-4">
-                                        <AlertTriangle className="h-5 w-5" />
-                                        <span>Esta ação não poderá ser desfeita.</span>
-                                      </div>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
+                                      <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md mb-4 w-full">
+                                          <AlertTriangle className="h-5 w-5 flex-shrink-0" />
+                                          <span>Esta ação não poderá ser desfeita.</span>
+                                      </div>
                                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                       <AlertDialogAction onClick={() => handleFinalizeServiceOrder(os.id)}>
                                         Sim, finalizar
@@ -610,13 +714,19 @@ export default function ContractDetails({ contract }: ContractDetailsProps) {
                           </AccordionTrigger>
                           <AccordionContent>
                               <div className="px-4 py-2 space-y-4">
-                                <div>
-                                  <h4 className="font-semibold mb-2">Ordens de Serviço Incluídas:</h4>
-                                  <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                                    {bulletin.serviceOrderIds.map(osId => (
-                                      <li key={osId}>{serviceOrders.find(os => os.id === osId)?.title || osId}</li>
-                                    ))}
-                                  </ul>
+                                <div className='flex justify-between items-center'>
+                                  <div>
+                                    <h4 className="font-semibold mb-2">Ordens de Serviço Incluídas:</h4>
+                                    <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                      {bulletin.serviceOrderIds.map(osId => (
+                                        <li key={osId}>{serviceOrders.find(os => os.id === osId)?.title || osId}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                  <Button variant="outline" size="sm" onClick={() => handleExportBulletin(bulletin)}>
+                                    <FileDown className="mr-2 h-4 w-4" />
+                                    Exportar para Excel
+                                  </Button>
                                 </div>
                                 <div>
                                    <h4 className="font-semibold mb-2">Itens Medidos (Consolidado):</h4>
