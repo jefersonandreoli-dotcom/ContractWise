@@ -1,9 +1,12 @@
 export type ContractStatus = 'Active' | 'Expired' | 'Terminated' | 'Pending';
 
 export interface ContractItem {
-  id: string;
-  name: string;
-  quantity: number; // Total contratado
+  id: string; // From "Numero do Item"
+  name: string; // "Descrição"
+  unit: string; // "Unid"
+  quantity: number; // "Qtde"
+  materialCost: number; // "Material"
+  laborCost: number; // "MO"
 }
 
 export interface Contract {

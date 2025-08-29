@@ -220,6 +220,10 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
     return contract.items.find(i => i.id === contractItemId)?.name || 'N/A';
   }
 
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  }
+
   // Helper to construct the URL with current state for navigation
   const getOsLink = (osId: string) => {
     const soParam = encodeURIComponent(JSON.stringify(serviceOrders));
@@ -407,7 +411,7 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                         <DollarSign className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Valor do Contrato</p>
-                            <p className="font-medium">{contract.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            <p className="font-medium">{formatCurrency(contract.value)}</p>
                         </div>
                     </div>
                 </div>
@@ -434,8 +438,11 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Quantidade Contratada</TableHead>
+                      <TableHead>Unid.</TableHead>
+                      <TableHead className="text-right">Qtde. Contratada</TableHead>
                       <TableHead className="text-right">Saldo Restante</TableHead>
+                      <TableHead className="text-right">Preço Unit. (M+MO)</TableHead>
+                      <TableHead className="text-right">Subtotal</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -443,13 +450,16 @@ export default function ContractDetails({ contract, serviceOrders, setServiceOrd
                       contract.items.map((item) => (
                         <TableRow key={item.id}>
                           <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell>{item.unit}</TableCell>
                           <TableCell className="text-right">{item.quantity}</TableCell>
                           <TableCell className="text-right font-bold">{itemBalances.get(item.id) ?? item.quantity}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(item.materialCost + item.laborCost)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(item.quantity * (item.materialCost + item.laborCost))}</TableCell>
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={3} className="text-center h-24">Nenhum item registrado para este contrato.</TableCell>
+                        <TableCell colSpan={6} className="text-center h-24">Nenhum item registrado para este contrato.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>

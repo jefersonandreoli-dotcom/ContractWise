@@ -32,9 +32,11 @@ export default function Header() {
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Novo Contrato
+          <Button asChild>
+            <Link href="/contracts/new">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Novo Contrato
+            </Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
