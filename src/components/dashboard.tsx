@@ -98,15 +98,7 @@ export default function Dashboard() {
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Visão Geral</CardTitle>
-              </CardHeader>
-              <CardContent className="pl-2">
-                <OverviewChart />
-              </CardContent>
-            </Card>
-            <Card>
+             <Card>
               <CardHeader>
                 <CardTitle>Contratos Ativos</CardTitle>
                 <p className="text-sm text-muted-foreground">
@@ -115,6 +107,14 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <ContractsTable contracts={activeVisibleContracts.slice(0, 5)} showViewAll={true} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Visão Geral</CardTitle>
+              </CardHeader>
+              <CardContent className="pl-2">
+                <OverviewChart />
               </CardContent>
             </Card>
           </div>
