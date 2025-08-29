@@ -53,6 +53,13 @@ export default function NewContractPage() {
     formState: { errors },
   } = useForm<ContractFormValues>({
     resolver: zodResolver(contractSchema),
+    defaultValues: {
+      title: '',
+      clientName: '',
+      startDate: '',
+      endDate: '',
+      terms: '',
+    },
   });
 
   const handleFileUpload = (file: File) => {
