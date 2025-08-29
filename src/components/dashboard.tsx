@@ -101,9 +101,6 @@ export default function Dashboard() {
              <Card>
               <CardHeader>
                 <CardTitle>Contratos Ativos</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Mostrando os 5 contratos ativos mais recentes.
-                </p>
               </CardHeader>
               <CardContent>
                 <ContractsTable contracts={activeVisibleContracts.slice(0, 5)} showViewAll={true} />
