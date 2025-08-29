@@ -38,7 +38,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!loading) {
-      const activeContracts = visibleContracts.filter((c) => c.status === 'Active' || c.status === 'Pending');
+      const activeContracts = visibleContracts.filter((c) => c.status === 'Ativo');
       const totalValue = activeContracts.reduce((sum, c) => sum + c.value, 0);
 
       const expiringSoonCount = activeContracts.filter((c) => {

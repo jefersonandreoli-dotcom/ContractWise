@@ -1,4 +1,4 @@
-export type ContractStatus = 'Active' | 'Expired' | 'Terminated' | 'Pending';
+export type ContractStatus = 'Ativo' | 'Inativo';
 
 export interface ContractItem {
   id: string; // From "Numero do Item"

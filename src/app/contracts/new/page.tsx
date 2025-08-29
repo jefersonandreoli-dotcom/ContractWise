@@ -159,7 +159,7 @@ export default function NewContractPage() {
       startDate: data.startDate,
       endDate: data.endDate,
       value: totalValue,
-      status: 'Pending',
+      status: 'Ativo',
       terms: data.terms || '',
       items: items,
       section: data.section,

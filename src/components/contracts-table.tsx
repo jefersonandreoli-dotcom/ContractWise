@@ -28,19 +28,9 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ArrowRight } from 'lucide-react';
 
 const statusColors: Record<ContractStatus, string> = {
-  Active: 'bg-green-100 text-green-800 border-green-200',
-  Expired: 'bg-gray-100 text-gray-800 border-gray-200',
-  Terminated: 'bg-red-100 text-red-800 border-red-200',
-  Pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  Ativo: 'bg-green-100 text-green-800 border-green-200',
+  Inativo: 'bg-gray-100 text-gray-800 border-gray-200',
 };
-
-const contractStatusTranslations: Record<ContractStatus, string> = {
-  Active: 'Ativo',
-  Expired: 'Expirado',
-  Terminated: 'Encerrado',
-  Pending: 'Pendente',
-};
-
 
 const columns: ColumnDef<Contract>[] = [
   {
@@ -67,7 +57,7 @@ const columns: ColumnDef<Contract>[] = [
     header: 'Status',
     cell: ({ row }) => (
       <Badge variant="outline" className={cn(statusColors[row.getValue('status')])}>
-        {contractStatusTranslations[row.getValue('status') as ContractStatus]}
+        {row.getValue('status')}
       </Badge>
     ),
   },
