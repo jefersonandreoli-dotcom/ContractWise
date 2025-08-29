@@ -89,6 +89,24 @@ export function useData() {
     }
   };
 
+  const addUser = (newUser: User) => {
+    const updated = [newUser, ...users];
+    setUsers(updated);
+    updateLocalStorage('contractwise-users', updated);
+  };
+  
+  const updateUser = (updatedUser: User) => {
+    const updated = users.map(u => u.id === updatedUser.id ? updatedUser : u);
+    setUsers(updated);
+    updateLocalStorage('contractwise-users', updated);
+  };
+
+  const deleteUser = (userId: string) => {
+    const updated = users.filter(u => u.id !== userId);
+    setUsers(updated);
+    updateLocalStorage('contractwise-users', updated);
+  };
+
 
   // --------- Contracts ---------
   const addContract = (newContract: Contract) => {
@@ -191,6 +209,9 @@ export function useData() {
 
     // Setters & Actions
     setCurrentUserId,
+    addUser,
+    updateUser,
+    deleteUser,
     addContract,
     getContractById,
     updateContract,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useData } from '@/hooks/use-data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -20,7 +20,39 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
 
+const userSchema = z.object({
+  name: z.string().min(1, 'O nome é obrigatório.'),
+  email: z.string().email('O email é inválido.'),
+  role: z.enum(['ADM', 'Chefe de Serviço', 'Gestor'], { required_error: 'O cargo é obrigatório.'}),
+  section: z.string().optional(),
+}).refine(data => {
+    if (data.role === 'Chefe de Serviço' && !data.section) {
+        return false;
+    }
+    return true;
+}, {
+    message: "A seção é obrigatória para Chefes de Serviço.",
+    path: ["section"],
+});
+
+type UserFormValues = z.infer<typeof userSchema>;
 
 const roleHierarchy: UserRole[] = ['ADM', 'Chefe de Serviço', 'Gestor'];
 const roleColors: Record<UserRole, string> = {
@@ -28,45 +60,6 @@ const roleColors: Record<UserRole, string> = {
   'Chefe de Serviço': 'bg-purple-100 text-purple-800 border-purple-200',
   Gestor: 'bg-blue-100 text-blue-800 border-blue-200',
 };
-
-
-const UserCard = ({ user }: { user: User }) => (
-  <Card className="w-full">
-    <CardHeader className="flex flex-row items-center justify-between p-4">
-       <div className="flex items-center gap-4">
-         <Avatar>
-           <AvatarImage src={user.avatarUrl} alt={user.name} />
-           <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-         </Avatar>
-         <div>
-           <CardTitle className="text-base">{user.name}</CardTitle>
-           <CardDescription>{user.email}</CardDescription>
-         </div>
-       </div>
-       <div className="flex items-center gap-2">
-         <Badge variant="outline" className={roleColors[user.role]}>{user.role}</Badge>
-          <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
-            </AlertDialogTrigger>
-             <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Tem certeza que deseja excluir o colaborador {user.name}? Esta ação não pode ser desfeita.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-       </div>
-    </CardHeader>
-  </Card>
-);
 
 const TeamPageLoader = () => (
   <div className="container mx-auto py-10 space-y-8">
@@ -80,41 +73,94 @@ const TeamPageLoader = () => (
 );
 
 export default function TeamPage() {
-  const { users, currentUser, loading } = useData();
-
-  const serviceChiefs = useMemo(() => {
-    return users.filter(u => u.role === 'Chefe de Serviço');
-  }, [users]);
+  const { users, currentUser, loading, addUser, updateUser, deleteUser } = useData();
+  const { toast } = useToast();
   
-  const managers = useMemo(() => {
-    return users.filter(u => u.role === 'Gestor');
-  }, [users]);
-  
-  const admins = useMemo(() => {
-    return users.filter(u => u.role === 'ADM');
-  }, [users]);
+  const [isFormOpen, setFormOpen] = useState(false);
+  const [userToEdit, setUserToEdit] = useState<User | null>(null);
 
-  // For this initial structure, we assume managers report to all service chiefs for simplicity.
-  // A real implementation would require a `managerOf` or `reportsTo` field in the User model.
+  const { control, handleSubmit, register, reset, watch, formState: { errors } } = useForm<UserFormValues>({
+    resolver: zodResolver(userSchema),
+  });
 
-  if (loading) {
-    return <TeamPageLoader />;
+  const selectedRole = watch('role');
+
+  const openForm = (user: User | null = null) => {
+    setUserToEdit(user);
+    if (user) {
+      reset({ name: user.name, email: user.email, role: user.role, section: user.section });
+    } else {
+      reset({ name: '', email: '', role: undefined, section: '' });
+    }
+    setFormOpen(true);
   }
+
+  const handleDelete = (userId: string) => {
+    deleteUser(userId);
+    toast({ title: "Colaborador Excluído", description: "O usuário foi removido do sistema." });
+  }
+
+  const onSubmit = (data: UserFormValues) => {
+    if (userToEdit) { // Editing
+      updateUser({ ...userToEdit, ...data });
+      toast({ title: "Colaborador Atualizado", description: "As informações foram salvas." });
+    } else { // Adding
+      addUser({ 
+        id: `user-${Date.now()}`,
+        avatarUrl: `https://i.pravatar.cc/150?u=user-${Date.now()}`,
+        ...data 
+      });
+      toast({ title: "Colaborador Adicionado", description: "O novo usuário foi criado." });
+    }
+    setFormOpen(false);
+  }
+  
+  const serviceChiefs = useMemo(() => users.filter(u => u.role === 'Chefe de Serviço'), [users]);
+  const managers = useMemo(() => users.filter(u => u.role === 'Gestor'), [users]);
+  const admins = useMemo(() => users.filter(u => u.role === 'ADM'), [users]);
+
+  if (loading) return <TeamPageLoader />;
 
   if (currentUser?.role !== 'ADM') {
     return (
       <div className="container mx-auto py-10">
-        <Card>
-          <CardHeader>
-            <CardTitle>Acesso Negado</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p>Você não tem permissão para visualizar esta página.</p>
-          </CardContent>
-        </Card>
+        <Card><CardHeader><CardTitle>Acesso Negado</CardTitle></CardHeader><CardContent><p>Você não tem permissão para visualizar esta página.</p></CardContent></Card>
       </div>
     );
   }
+  
+  const UserCard = ({ user }: { user: User }) => (
+    <Card className="w-full">
+      <CardHeader className="flex flex-row items-center justify-between p-4">
+         <div className="flex items-center gap-4">
+           <Avatar><AvatarImage src={user.avatarUrl} alt={user.name} /><AvatarFallback>{user.name.charAt(0)}</AvatarFallback></Avatar>
+           <div>
+             <CardTitle className="text-base">{user.name}</CardTitle>
+             <CardDescription>{user.email}{user.section && ` - ${user.section}`}</CardDescription>
+           </div>
+         </div>
+         <div className="flex items-center gap-2">
+           <Badge variant="outline" className={roleColors[user.role]}>{user.role}</Badge>
+            <Button variant="ghost" size="icon" onClick={() => openForm(user)}><Edit className="h-4 w-4" /></Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" disabled={user.id === currentUser.id} className="text-destructive hover:bg-destructive/10 disabled:opacity-50"><Trash2 className="h-4 w-4" /></Button>
+              </AlertDialogTrigger>
+               <AlertDialogContent>
+                  <AlertDialogHeader>
+                      <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                      <AlertDialogDescription>Tem certeza que deseja excluir o colaborador {user.name}? Esta ação não pode ser desfeita.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => handleDelete(user.id)}>Excluir</AlertDialogAction>
+                  </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+         </div>
+      </CardHeader>
+    </Card>
+  );
 
   return (
     <div className="container mx-auto py-10">
@@ -123,15 +169,13 @@ export default function TeamPage() {
            <h1 className="text-3xl font-bold tracking-tight">Gestão de Colaboradores</h1>
            <p className="text-muted-foreground">Visualize e gerencie a hierarquia da sua equipe.</p>
         </div>
-        <Button size="lg"><PlusCircle className="mr-2" /> Adicionar Colaborador</Button>
+        <Button size="lg" onClick={() => openForm()}><PlusCircle className="mr-2" /> Adicionar Colaborador</Button>
       </div>
 
       <div className="space-y-10">
           <div>
             <h2 className="text-xl font-semibold mb-4 border-b pb-2">Administradores</h2>
-            <div className="space-y-3">
-              {admins.map(user => <UserCard key={user.id} user={user} />)}
-            </div>
+            <div className="space-y-3">{admins.map(user => <UserCard key={user.id} user={user} />)}</div>
           </div>
           <div>
             <h2 className="text-xl font-semibold mb-4 border-b pb-2">Chefes de Serviço</h2>
@@ -152,6 +196,57 @@ export default function TeamPage() {
             </div>
           </div>
       </div>
+      
+       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{userToEdit ? 'Editar Colaborador' : 'Adicionar Colaborador'}</DialogTitle>
+            <DialogDescription>{userToEdit ? 'Atualize as informações abaixo.' : 'Preencha os dados do novo colaborador.'}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div className="space-y-2">
+                  <Label htmlFor="name">Nome Completo</Label>
+                  <Input id="name" {...register('name')} />
+                  {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+              </div>
+               <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" type="email" {...register('email')} />
+                  {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="role">Cargo</Label>
+                    <Controller
+                        name="role"
+                        control={control}
+                        render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger id="role"><SelectValue placeholder="Selecione o cargo" /></SelectTrigger>
+                                <SelectContent>
+                                    {roleHierarchy.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                    {errors.role && <p className="text-sm text-destructive">{errors.role.message}</p>}
+                </div>
+                {selectedRole === 'Chefe de Serviço' && (
+                    <div className="space-y-2">
+                        <Label htmlFor="section">Seção</Label>
+                        <Input id="section" {...register('section')} />
+                        {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
+                    </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancelar</Button>
+                <Button type="submit">Salvar</Button>
+              </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
