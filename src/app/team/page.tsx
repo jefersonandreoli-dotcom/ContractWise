@@ -230,7 +230,7 @@ export default function TeamPage() {
                   <div className="relative group">
                     <Avatar className="h-24 w-24">
                         <AvatarImage src={avatarPreview} alt={userToEdit?.name || 'Novo usuário'} />
-                        <AvatarFallback className="text-3xl">{userToEdit?.name.charAt(0) || '?'}</AvatarFallback>
+                        <AvatarFallback className="text-3xl">{(userToEdit?.name.charAt(0) || '?').toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black/50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 rounded-full transition-opacity">
                       <Upload className="h-8 w-8"/>
