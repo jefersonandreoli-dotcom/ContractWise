@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { Activity, DollarSign, FileText, AlertTriangle, Wallet } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Activity, DollarSign, FileText, AlertTriangle, Wallet, TrendingUp } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
 import { useData } from '@/hooks/use-data';
@@ -14,6 +14,8 @@ interface DashboardStats {
   activeContracts: number;
   expiringSoonCount: number;
   availableBalance: number;
+  monthlyPredicted: number;
+  monthlyPerformed: number;
 }
 
 export default function Dashboard() {
@@ -77,6 +79,41 @@ export default function Dashboard() {
       }, 0);
       
       const availableBalance = totalValue - totalBilledValue;
+      
+      // Monthly values calculation
+      const today = new Date();
+      const currentYear = today.getFullYear();
+      const currentMonth = today.getMonth() + 1; // 1-12
+      
+      let monthlyPredicted = 0;
+      let monthlyPerformed = 0;
+
+      activeContracts.forEach(contract => {
+        // Predicted
+        const scheduleItem = contract.schedule?.find(s => s.year === currentYear && s.month === currentMonth);
+        if (scheduleItem) {
+            monthlyPredicted += scheduleItem.predictedValue;
+        }
+
+        // Performed
+        const contractBulletins = getBulletinsByContract(contract.id);
+        const contractMeasurements = measurements.filter(m => 
+              serviceOrders.some(so => so.contractId === contract.id && so.id === m.serviceOrderId)
+          );
+          
+        contractBulletins.forEach(bulletin => {
+            const bulletinDate = new Date(bulletin.createdAt);
+            if (bulletinDate.getUTCFullYear() === currentYear && (bulletinDate.getUTCMonth() + 1) === currentMonth) {
+                const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+                const bulletinValue = bulletinMeasurements.reduce((mSum, m) => {
+                    const item = contract.items.find(i => i.id === m.contractItemId);
+                    const price = item ? item.materialCost + item.laborCost : 0;
+                    return mSum + (m.measuredValue * price);
+                }, 0);
+                monthlyPerformed += bulletinValue;
+            }
+        });
+      });
 
 
       setStats({
@@ -84,6 +121,8 @@ export default function Dashboard() {
         activeContracts: activeContracts.length,
         expiringSoonCount,
         availableBalance,
+        monthlyPredicted,
+        monthlyPerformed,
       });
     }
   }, [visibleContracts, measurements, serviceOrders, loading, getBulletinsByContract, bulletins]);
@@ -157,6 +196,26 @@ export default function Dashboard() {
                   {stats.availableBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 </div>
               </CardContent>
+            </Card>
+             <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Previsto vs. Realizado (Mês)</CardTitle>
+                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent className="space-y-1">
+                   <div>
+                        <CardDescription className="text-xs">Previsto</CardDescription>
+                        <p className="text-lg font-bold">
+                           {stats.monthlyPredicted.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                        </p>
+                   </div>
+                   <div>
+                        <CardDescription className="text-xs">Realizado</CardDescription>
+                        <p className="text-lg font-bold text-primary">
+                           {stats.monthlyPerformed.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                        </p>
+                   </div>
+                </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
