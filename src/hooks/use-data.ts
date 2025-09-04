@@ -11,6 +11,9 @@ import {
 } from '@/lib/data';
 import { create } from 'zustand';
 import { useToast } from './use-toast';
+import { z } from 'zod';
+import { sendEmail } from '@/ai/services/emailService';
+
 
 // --- Generic LocalStorage Initializer ---
 const getInitialState = <T>(key: string, initialData: T[], version?: number): T[] => {
@@ -85,6 +88,14 @@ const useDataStore = create<any>((set: any, get: any) => ({
   }
 
 }));
+
+// Define schema here as it cannot be in a 'use server' file that exports non-functions
+const EmailInputSchema = z.object({
+  to: z.string().email().describe('The recipient email address.'),
+  subject: z.string().describe('The subject of the email.'),
+  body: z.string().describe('The HTML body of the email.'),
+});
+type EmailInput = z.infer<typeof EmailInputSchema>;
 
 
 export function useData() {
@@ -166,23 +177,50 @@ export function useData() {
   };
 
   // --------- Service Orders ---------
-  const addServiceOrder = (newOrder: ServiceOrder) => {
+  const addServiceOrder = async (newOrder: ServiceOrder) => {
       const updated = [newOrder, ...serviceOrders];
       updateAndPersist('serviceOrders', updated);
 
-      // Simulate sending email
+      toast({
+        title: 'Ordem de Serviço Criada',
+        description: `A OS "${newOrder.title}" foi registrada com sucesso.`,
+      });
+
+      // --- Send Email Notifications ---
       const contract = getContractById(newOrder.contractId);
       if (contract) {
         const managerEmails = contract.managerIds
             .map(id => users.find(u => u.id === id)?.email)
-            .filter(Boolean);
+            .filter((email): email is string => !!email);
         
-        const allEmails = [contract.officialEmail, ...managerEmails];
+        const recipients = [contract.officialEmail, ...managerEmails];
+        const subject = `Nova Ordem de Serviço Criada: ${newOrder.title} (${newOrder.id})`;
+        const body = `
+          <p>Uma nova Ordem de Serviço foi criada para o contrato <strong>${contract.title}</strong>.</p>
+          <p><strong>OS:</strong> ${newOrder.id} - ${newOrder.title}</p>
+          <p><strong>Descrição:</strong> ${newOrder.description || 'N/A'}</p>
+          <p>Por favor, acesse o sistema para mais detalhes.</p>
+        `;
 
-        toast({
-          title: 'Ordem de Serviço Criada',
-          description: `Email de notificação enviado para: ${allEmails.join(', ')}`,
-        });
+        const emailPromises = recipients.map(email => 
+          sendEmail({ to: email, subject, body })
+        );
+
+        try {
+          await Promise.all(emailPromises);
+          console.log(`Email notifications sent to ${recipients.join(', ')}`);
+          toast({
+            title: 'Notificações Enviadas',
+            description: `Emails de notificação enviados para ${recipients.length} destinatário(s).`,
+          });
+        } catch (error) {
+           console.error(`Failed to send one or more emails`, error);
+           toast({
+            variant: 'destructive',
+            title: 'Falha no Envio de Email',
+            description: 'Não foi possível enviar as notificações por email.',
+          });
+        }
       }
   };
 
