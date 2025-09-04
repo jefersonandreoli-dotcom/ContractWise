@@ -31,6 +31,17 @@ export const imsTemplates: ImsTemplate[] = [
       { id: 'TI2', text: 'A solução implementada atende aos requisitos funcionais?' },
       { id: 'TI3', text: 'A documentação técnica foi entregue e está adequada?' },
     ],
+  },
+  {
+    id: 'IMS-TPL-003',
+    name: 'Padrão de Serviços Gerais',
+    questions: [
+        { id: 'SG1', text: 'O serviço foi concluído no prazo estabelecido?'},
+        { id: 'SG2', text: 'A qualidade geral do serviço atendeu às expectativas?'},
+        { id: 'SG3', text: 'A equipe foi profissional e cortês durante a execução?'},
+        { id: 'SG4', text: 'Houve necessidade de retrabalho ou correções posteriores?'},
+        { id: 'SG5', text: 'Você recomendaria o prestador de serviço com base nesta entrega?'},
+    ],
   }
 ];
 
@@ -114,9 +125,9 @@ export const contracts: Contract[] = [
 
 // --- SERVICE ORDERS ---
 export const serviceOrders: ServiceOrder[] = [
-  { id: 'OS-001', contractId: 'CON-001', title: 'Medição Inicial das Fundações', description: 'Levantamento e medição das sapatas executadas na primeira quinzena.', status: 'Concluída', createdAt: '2024-01-30' },
-  { id: 'OS-002', contractId: 'CON-001', title: 'Concretagem do 1º Pavimento', description: 'Medição do volume de concreto utilizado no primeiro pavimento.', status: 'Concluída', createdAt: '2024-02-18' },
-  { id: 'OS-003', contractId: 'CON-002', title: 'Lançamento de Cabos - Térreo', description: 'Medir a quantidade de cabos lançados no andar térreo.', status: 'Aberta', createdAt: '2024-03-25' },
+  { id: 'OS-001', contractId: 'CON-001', title: 'Medição Inicial das Fundações', description: 'Levantamento e medição das sapatas executadas na primeira quinzena.', status: 'Concluída', createdAt: '2024-01-30T12:00:00Z' },
+  { id: 'OS-002', contractId: 'CON-001', title: 'Concretagem do 1º Pavimento', description: 'Medição do volume de concreto utilizado no primeiro pavimento.', status: 'Concluída', createdAt: '2024-02-18T12:00:00Z' },
+  { id: 'OS-003', contractId: 'CON-002', title: 'Lançamento de Cabos - Térreo', description: 'Medir a quantidade de cabos lançados no andar térreo.', status: 'Aberta', createdAt: '2024-03-25T12:00:00Z' },
 ];
 
 // --- MEASUREMENTS ---
@@ -131,8 +142,8 @@ export const measurements: Measurement[] = [
 
 // --- BULLETINS ---
 export const bulletins: MeasurementBulletin[] = [
-    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'], createdAt: '2024-01-31' },
-    { id: 'BM-1709251200', name: 'Medição Fevereiro/24 - Estrutura', contractId: 'CON-001', serviceOrderIds: ['OS-002'], createdAt: '2024-02-29' }
+    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'], createdAt: '2024-01-31T12:00:00Z' },
+    { id: 'BM-1709251200', name: 'Medição Fevereiro/24 - Estrutura', contractId: 'CON-001', serviceOrderIds: ['OS-002'], createdAt: '2024-02-29T12:00:00Z' }
 ];
 
 

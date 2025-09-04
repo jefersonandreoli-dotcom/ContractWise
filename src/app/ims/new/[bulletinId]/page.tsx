@@ -156,7 +156,7 @@ export default function NewIMSPage() {
         </CardHeader>
         <CardContent className="space-y-6">
             {imsQuestions.map((question, index) => (
-                <div key={question.id} className="p-4 border rounded-lg flex justify-between items-center">
+                <div key={question.id} className="p-4 border rounded-lg flex justify-between items-center bg-background">
                     <div>
                         <Label htmlFor={`question-${question.id}`} className="text-base font-normal">
                            {index + 1}. {question.text}
@@ -177,7 +177,7 @@ export default function NewIMSPage() {
                 </div>
             ))}
         </CardContent>
-        <CardFooter className="flex justify-between items-center bg-muted/50 py-4 px-6">
+        <CardFooter className="flex justify-between items-center bg-muted/50 py-4 px-6 rounded-b-lg">
             <div className="flex items-center gap-2">
                 <Star className="h-6 w-6 text-yellow-500" />
                 <div>
