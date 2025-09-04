@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -1050,8 +1051,6 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                    <TableBody>
                      {monthlyBreakdown.map(({ year, month, predicted, performed, deviation }) => {
                        const key = `${year}-${month}`;
-                       const isFuture = new Date(year, month - 1) > new Date();
-
                        return (
                          <TableRow key={key}>
                            <TableCell className="font-medium">{monthNames[month - 1]} de {year}</TableCell>
@@ -1312,3 +1311,4 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
+
