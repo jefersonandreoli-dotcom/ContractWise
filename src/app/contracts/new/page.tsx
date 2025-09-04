@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Contract, ContractItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useData } from '@/hooks/use-data';
-import { UploadCloud, File, X, Trash2, Users, FileQuestion } from 'lucide-react';
+import { UploadCloud, File, X, Trash2, Users, ClipboardCheck } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -341,7 +341,7 @@ export default function NewContractPage() {
             
              <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><FileQuestion className="h-5 w-5"/> Modelo de IMS</CardTitle>
+                <CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5"/> Modelo de IMS</CardTitle>
                 <CardDescription>Selecione o questionário padrão para avaliação de qualidade (IMS) deste contrato.</CardDescription>
               </CardHeader>
               <CardContent>

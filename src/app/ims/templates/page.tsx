@@ -36,7 +36,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useData } from '@/hooks/use-data';
 import { ImsTemplate } from '@/lib/types';
-import { PlusCircle, Edit, Trash2, FileQuestion, GripVertical, X } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, ClipboardCheck, GripVertical, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 
@@ -146,7 +146,7 @@ export default function ImsTemplatesPage() {
                         <CardHeader className="flex-grow">
                             <CardTitle className="flex items-center justify-between">
                                 <span>{template.name}</span>
-                                <FileQuestion className="h-5 w-5 text-muted-foreground" />
+                                <ClipboardCheck className="h-5 w-5 text-muted-foreground" />
                             </CardTitle>
                             <CardDescription>{template.questions.length} pergunta(s)</CardDescription>
                         </CardHeader>

@@ -13,7 +13,7 @@ import {
   TrendingUp,
   Upload,
   Download,
-  FileQuestion,
+  ClipboardCheck,
 } from 'lucide-react';
 
 import {
@@ -127,7 +127,7 @@ export default function Header() {
              </Link>
              <Link href="/ims/templates" className="flex items-center">
                <Button variant="ghost" size="icon" aria-label="Modelos de IMS">
-                  <FileQuestion className="h-5 w-5" />
+                  <ClipboardCheck className="h-5 w-5" />
                </Button>
             </Link>
             </>

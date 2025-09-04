@@ -28,7 +28,7 @@ import {
   Save,
   BarChart,
   Mail,
-  FileQuestion,
+  ClipboardCheck,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -922,7 +922,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                             </div>
                           )}
                           <div className="flex items-start gap-2">
-                              <FileQuestion className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <ClipboardCheck className="h-5 w-5 text-muted-foreground mt-0.5" />
                               <div>
                                   <p className="text-muted-foreground">Modelo de IMS</p>
                                   <p className="font-medium">{imsTemplates.find(t => t.id === contract.imsTemplateId)?.name || 'Nenhum'}</p>
@@ -1216,7 +1216,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                      {hasImsReport && (
                                        <Button asChild variant="secondary" size="sm">
                                          <Link href={`/ims/new/${bulletin.id}`}>
-                                            <FileText className="mr-2 h-4 w-4" />
+                                            <ClipboardCheck className="mr-2 h-4 w-4" />
                                             Consultar IMS
                                           </Link>
                                        </Button>
