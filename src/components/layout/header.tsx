@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import {
   Home,
-  PlusCircle,
   User,
   Settings,
   LogOut,
   ChevronDown,
   Shield,
   Users,
+  FileText
 } from 'lucide-react';
 
 import {
@@ -30,7 +30,6 @@ import { useData } from '@/hooks/use-data';
 export default function Header() {
   const { currentUser, users, setCurrentUserId } = useData();
 
-  const canCreateContract = currentUser && ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
   const isAdmin = currentUser?.role === 'ADM';
 
   return (
@@ -42,6 +41,11 @@ export default function Header() {
                <Home className="h-5 w-5 text-primary" />
              </Button>
           </Link>
+           <Link href="/contracts" className="flex items-center">
+             <Button variant="ghost" size="icon" aria-label="Contratos">
+                <FileText className="h-5 w-5" />
+             </Button>
+          </Link>
           {isAdmin && (
              <Link href="/team" className="flex items-center">
                <Button variant="ghost" size="icon" aria-label="Gestão de Colaboradores">
@@ -51,15 +55,6 @@ export default function Header() {
           )}
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">
-          {canCreateContract && (
-            <Button asChild>
-              <Link href="/contracts/new">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Novo Contrato
-              </Link>
-            </Button>
-          )}
-
            <DropdownMenu>
             <DropdownMenuTrigger asChild>
                <Button variant="outline">

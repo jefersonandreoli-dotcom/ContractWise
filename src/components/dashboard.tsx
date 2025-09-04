@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { Activity, DollarSign, FileText, AlertTriangle, Wallet, TrendingUp } from 'lucide-react';
+import { Activity, DollarSign, FileText, AlertTriangle, Wallet, TrendingUp, PlusCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { OverviewChart } from '@/components/overview-chart';
 import { ContractsTable } from '@/components/contracts-table';
 import { useData } from '@/hooks/use-data';
 import { Skeleton } from './ui/skeleton';
 import { Contract, MeasurementBulletin } from '@/lib/types';
+import Link from 'next/link';
+import { Button } from './ui/button';
 
 interface DashboardStats {
   totalValue: number;
@@ -40,6 +42,11 @@ export default function Dashboard() {
   const activeVisibleContracts = useMemo(() => {
     return visibleContracts.filter(c => c.status === 'Ativo');
   }, [visibleContracts]);
+
+  const canCreateContract = useMemo(() => {
+     if (!currentUser) return false;
+     return ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
+  }, [currentUser]);
 
 
   useEffect(() => {
@@ -130,6 +137,9 @@ export default function Dashboard() {
   if (loading || !stats) {
     return (
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+         <div className="flex items-center justify-between space-y-2">
+            <Skeleton className="h-8 w-1/4" />
+          </div>
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-4">
              <Card><CardHeader><CardTitle>Contratos Ativos</CardTitle></CardHeader><CardContent><div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div></CardContent></Card>
@@ -148,12 +158,27 @@ export default function Dashboard() {
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex items-center justify-between space-y-2">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Bem-vindo, {currentUser?.name}!</h2>
+          <p className="text-muted-foreground">Este é o seu painel de controle de contratos.</p>
+        </div>
+        {canCreateContract && (
+            <Button asChild size="lg">
+              <Link href="/contracts/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Novo Contrato
+              </Link>
+            </Button>
+        )}
+      </div>
+
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-4">
              <Card>
               <CardHeader>
-                <CardTitle>Contratos Ativos</CardTitle>
+                <CardTitle>Contratos Ativos Recentes</CardTitle>
               </CardHeader>
               <CardContent>
                 <ContractsTable contracts={activeVisibleContracts.slice(0, 5)} showViewAll={true} />
@@ -161,7 +186,7 @@ export default function Dashboard() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Visão Geral</CardTitle>
+                <CardTitle>Visão Geral Financeira (Valores Medidos)</CardTitle>
               </CardHeader>
               <CardContent className="pl-2">
                 <OverviewChart />
