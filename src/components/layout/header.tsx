@@ -9,7 +9,8 @@ import {
   ChevronDown,
   Shield,
   Users,
-  FileText
+  FileText,
+  TrendingUp
 } from 'lucide-react';
 
 import {
@@ -44,6 +45,11 @@ export default function Header() {
            <Link href="/contracts" className="flex items-center">
              <Button variant="ghost" size="icon" aria-label="Contratos">
                 <FileText className="h-5 w-5" />
+             </Button>
+          </Link>
+          <Link href="/performance" className="flex items-center">
+             <Button variant="ghost" size="icon" aria-label="Desempenho Físico-Financeiro">
+                <TrendingUp className="h-5 w-5" />
              </Button>
           </Link>
           {isAdmin && (
@@ -81,7 +87,7 @@ export default function Header() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name} />
+                  <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name || ""} />
                   <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
                 </Avatar>
               </Button>

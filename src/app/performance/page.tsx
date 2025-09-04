@@ -1,0 +1,289 @@
+'use client';
+
+import { useMemo } from 'react';
+import * as XLSX from 'xlsx';
+import { useData } from '@/hooks/use-data';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BarChart, FileDown, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ContractScheduleChart } from '@/components/contract-schedule-chart';
+
+const PerformancePageLoader = () => (
+    <div className="container mx-auto py-10 space-y-8">
+        <Skeleton className="h-10 w-1/3" />
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-6 w-1/4" />
+                <Skeleton className="h-4 w-2/4" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-[350px] w-full" />
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-6 w-1/4" />
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                </div>
+            </CardContent>
+        </Card>
+    </div>
+);
+
+export default function PerformancePage() {
+    const { contracts, measurements, bulletins, loading, currentUser } = useData();
+    const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+    const visibleContracts = useMemo(() => {
+        if (!currentUser) return [];
+        switch (currentUser.role) {
+            case 'ADM':
+                return contracts;
+            case 'Chefe de Serviço':
+                return contracts.filter(c => c.section === currentUser.section);
+            case 'Gestor':
+                return contracts.filter(c => c.managerIds.includes(currentUser.id));
+            default:
+                return [];
+        }
+    }, [contracts, currentUser]);
+
+    const performanceData = useMemo(() => {
+        const breakdown: Map<string, { year: number, month: number, predicted: number, performed: number }> = new Map();
+
+        visibleContracts.forEach(contract => {
+            if (!contract.startDate || !contract.endDate) return;
+
+            const start = new Date(contract.startDate + 'T00:00:00Z');
+            const end = new Date(contract.endDate + 'T00:00:00Z');
+            let current = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
+
+            while (current <= end) {
+                const year = current.getUTCFullYear();
+                const month = current.getUTCMonth() + 1;
+                const key = `${year}-${month}`;
+
+                if (!breakdown.has(key)) {
+                    breakdown.set(key, { year, month, predicted: 0, performed: 0 });
+                }
+                const monthData = breakdown.get(key)!;
+
+                // Sum Predicted Value
+                const scheduleItem = contract.schedule?.find(s => s.year === year && s.month === month);
+                monthData.predicted += scheduleItem?.predictedValue || 0;
+
+                // Sum Performed Value
+                const contractBulletins = bulletins.filter(b => b.contractId === contract.id);
+                const contractMeasurements = measurements.filter(m => contractBulletins.some(b => b.serviceOrderIds.includes(m.serviceOrderId)));
+
+                const monthlyPerformed = contractBulletins.reduce((sum, bulletin) => {
+                    const bulletinDate = new Date(bulletin.createdAt);
+                    if (bulletinDate.getUTCFullYear() === year && (bulletinDate.getUTCMonth() + 1) === month) {
+                        const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+                        const bulletinValue = bulletinMeasurements.reduce((mSum, m) => {
+                            const item = contract.items.find(i => i.id === m.contractItemId);
+                            const price = item ? item.materialCost + item.laborCost : 0;
+                            return mSum + (m.measuredValue * price);
+                        }, 0);
+                        return sum + bulletinValue;
+                    }
+                    return sum;
+                }, 0);
+
+                monthData.performed += monthlyPerformed;
+
+                current.setUTCMonth(current.getUTCMonth() + 1);
+            }
+        });
+
+        return Array.from(breakdown.values()).sort((a, b) => a.year - b.year || a.month - b.month);
+
+    }, [visibleContracts, bulletins, measurements]);
+
+    const formatCurrency = (value: number) => {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    }
+    
+     const handleExport = () => {
+        const dataForSheet = performanceData.map(item => {
+            const deviation = item.performed - item.predicted;
+            return {
+                'Mês/Ano': `${monthNames[item.month - 1]}/${item.year}`,
+                'Previsão (R$)': item.predicted,
+                'Realizado (R$)': item.performed,
+                'Desvio (R$)': deviation,
+            };
+        });
+
+        const totalPredicted = dataForSheet.reduce((sum, item) => sum + item['Previsão (R$)'], 0);
+        const totalPerformed = dataForSheet.reduce((sum, item) => sum + item['Realizado (R$)'], 0);
+
+        const wsData = [
+            ["Relatório de Desempenho Físico-Financeiro Consolidado"],
+            [],
+            ["Mês/Ano", "Previsão (R$)", "Realizado (R$)", "Desvio (R$)"],
+            ...dataForSheet.map(Object.values),
+            [],
+            ["TOTAIS", totalPredicted, totalPerformed, totalPerformed - totalPredicted]
+        ];
+
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+        // Styling
+        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }];
+        ws['A1'].s = { font: { bold: true, sz: 16 } };
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
+
+        ['A3', 'B3', 'C3', 'D3'].forEach(cell => {
+             if(ws[cell]) ws[cell].s = { font: { bold: true } };
+        });
+        const totalRow = dataForSheet.length + 5;
+        [`A${totalRow}`, `B${totalRow}`, `C${totalRow}`, `D${totalRow}`].forEach(cell => {
+             if(ws[cell]) ws[cell].s = { font: { bold: true } };
+        });
+
+        for (let i = 0; i < dataForSheet.length + 1; i++) {
+            const row = 4 + i;
+            ['B', 'C', 'D'].forEach(col => {
+                const cellRef = `${col}${row}`;
+                if(ws[cellRef]) { ws[cellRef].t = 'n'; ws[cellRef].z = '"R$"#,##0.00'; }
+            });
+        }
+        
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Desempenho Consolidado");
+        XLSX.writeFile(wb, "Relatorio_Desempenho_Financeiro.xlsx");
+    };
+
+
+    if (loading) {
+        return <PerformancePageLoader />;
+    }
+
+    // This is a bit of a trick to reuse the ContractScheduleChart which expects a single contract
+    const pseudoContract = {
+      id: 'consolidated',
+      title: 'Consolidado',
+      client: { name: 'Todos os Contratos' },
+      startDate: performanceData[0] ? `${performanceData[0].year}-${String(performanceData[0].month).padStart(2, '0')}-01` : new Date().toISOString(),
+      endDate: performanceData.length > 0 ? `${performanceData[performanceData.length - 1].year}-${String(performanceData[performanceData.length - 1].month).padStart(2, '0')}-28` : new Date().toISOString(),
+      value: 0,
+      status: 'Ativo',
+      items: [],
+      pac: '',
+      sei: '',
+      terms: '',
+      section: '',
+      managerIds: [],
+      schedule: performanceData.map(d => ({ year: d.year, month: d.month, predictedValue: d.predicted })),
+    };
+    
+    // This is also a trick. The chart reads from bulletins, so we create a pseudo-bulletin for each performed value
+    const pseudoBulletins = performanceData.map((d, i) => ({
+      id: `pseudo-bulletin-${i}`,
+      name: `Performed-${d.year}-${d.month}`,
+      contractId: 'consolidated', // Matches the pseudo contract
+      createdAt: `${d.year}-${String(d.month).padStart(2,'0')}-15T12:00:00Z`,
+      serviceOrderIds: [`pseudo-os-${i}`],
+    }));
+
+    const pseudoMeasurements = performanceData.map((d, i) => ({
+      id: `pseudo-m-${i}`,
+      serviceOrderId: `pseudo-os-${i}`,
+      contractItemId: `pseudo-item-${i}`,
+      date: `${d.year}-${String(d.month).padStart(2,'0')}-15`,
+      measuredValue: d.performed,
+      notes: '',
+    }));
+    
+    // We also need to add a pseudo item for the measurement to calculate value from
+    pseudoContract.items = performanceData.map((d, i) => ({
+        id: `pseudo-item-${i}`,
+        name: 'Pseudo Item',
+        unit: 'un',
+        quantity: d.performed,
+        materialCost: 1, // So that measuredValue * price = performed
+        laborCost: 0,
+    }));
+
+
+    return (
+        <div className="container mx-auto py-10">
+            <div className="flex justify-between items-center mb-8">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Desempenho Físico-Financeiro</h1>
+                    <p className="text-muted-foreground">Análise consolidada do previsto versus realizado em todos os seus contratos.</p>
+                </div>
+                 <Button onClick={handleExport}>
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Gerar Relatório em Excel
+                </Button>
+            </div>
+            
+            <div className="space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Gráfico Consolidado</CardTitle>
+                        <CardDescription>Comparativo visual entre os valores previstos e realizados totais, mês a mês.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="pl-2 pr-6">
+                        <ContractScheduleChart
+                           contract={pseudoContract}
+                           bulletins={pseudoBulletins}
+                           measurements={pseudoMeasurements}
+                        />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5" /> Tabela de Desempenho</CardTitle>
+                         <CardDescription>Dados detalhados do desempenho financeiro mensal consolidado.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[200px]">Mês/Ano</TableHead>
+                                    <TableHead className="text-right">Previsão (R$)</TableHead>
+                                    <TableHead className="text-right">Realizado (R$)</TableHead>
+                                    <TableHead className="text-right">Desvio (R$)</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {performanceData.map(data => {
+                                    const deviation = data.performed - data.predicted;
+                                    return (
+                                        <TableRow key={`${data.year}-${data.month}`}>
+                                            <TableCell className="font-medium">{monthNames[data.month - 1]} de {data.year}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(data.predicted)}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(data.performed)}</TableCell>
+                                            <TableCell className={`text-right font-semibold ${deviation < 0 ? 'text-red-500' : deviation > 0 ? 'text-green-600' : ''}`}>
+                                                {formatCurrency(deviation)}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                                 <TableRow className="font-bold bg-muted/50">
+                                    <TableCell>Total</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(performanceData.reduce((acc, d) => acc + d.predicted, 0))}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(performanceData.reduce((acc, d) => acc + d.performed, 0))}</TableCell>
+                                    <TableCell className="text-right">
+                                        {formatCurrency(performanceData.reduce((acc, d) => acc + (d.performed - d.predicted), 0))}
+                                    </TableCell>
+                                </TableRow>
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    );
+}

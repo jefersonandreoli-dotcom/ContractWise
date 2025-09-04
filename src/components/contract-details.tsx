@@ -872,7 +872,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                             <CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" /> Termos &amp; Condições</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-muted-foreground font-mono text-sm">{contract.terms}</p>
+                            <p className="text-muted-foreground font-mono text-sm">{contract.terms || 'Nenhum termo especificado.'}</p>
                         </CardContent>
                     </Card>
                 </div>
