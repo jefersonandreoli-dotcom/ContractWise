@@ -303,6 +303,9 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const name = formData.get('bulletin-name') as string;
+    const month = parseInt(formData.get('bulletin-month') as string);
+    const year = parseInt(formData.get('bulletin-year') as string);
+
     const selectedIds = Object.keys(selectedOsForBulletin).filter(id => selectedOsForBulletin[id]);
 
     if (!name.trim()) {
@@ -314,13 +317,16 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       toast({ variant: 'destructive', title: 'Erro', description: 'Selecione pelo menos uma Ordem de Serviço.' });
       return;
     }
+
+    // Use the 15th day of the month to represent the bulletin's creation date
+    const bulletinDate = new Date(Date.UTC(year, month - 1, 15));
     
     const newBulletin: MeasurementBulletin = {
       id: `BM-${Date.now()}`,
       contractId: contract.id,
       name,
       serviceOrderIds: selectedIds,
-      createdAt: new Date().toISOString(),
+      createdAt: bulletinDate.toISOString(),
     };
 
     addBulletin(newBulletin);
@@ -1051,43 +1057,67 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                         </DialogHeader>
                         <form id="new-bulletin-form" onSubmit={handleCreateBulletin}>
                             <div className="space-y-4 py-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="bulletin-name">Nome do Boletim</Label>
-                                <Input id="bulletin-name" name="bulletin-name" placeholder="Ex: Medição de Maio/24" required />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Ordens de Serviço Concluídas</Label>
-                                <Card className="max-h-64 overflow-y-auto">
-                                    <CardContent className="p-3">
-                                    {availableOsForBulletin.length > 0 ? (
-                                        availableOsForBulletin.map(os => (
-                                        <div key={os.id} className="flex items-center space-x-2 py-2 border-b last:border-b-0">
-                                            <Checkbox 
-                                            id={`os-check-${os.id}`} 
-                                            onCheckedChange={(checked) => {
-                                                setSelectedOsForBulletin(prev => ({...prev, [os.id]: !!checked}))
-                                            }}
-                                            />
-                                            <Label htmlFor={`os-check-${os.id}`} className="flex-1 cursor-pointer">
-                                            <div className="flex justify-between">
-                                                <span>{os.title}</span>
-                                                <span className="text-muted-foreground font-mono text-xs">{os.id}</span>
+                                <div className="space-y-2">
+                                    <Label htmlFor="bulletin-name">Nome do Boletim</Label>
+                                    <Input id="bulletin-name" name="bulletin-name" placeholder="Ex: Medição de Maio/24" required />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                     <div className="space-y-2">
+                                        <Label htmlFor="bulletin-month">Mês de Referência</Label>
+                                        <Select name="bulletin-month" defaultValue={String(new Date().getMonth() + 1)}>
+                                            <SelectTrigger><SelectValue/></SelectTrigger>
+                                            <SelectContent>
+                                                {monthNames.map((name, index) => (
+                                                    <SelectItem key={index} value={String(index + 1)}>{name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="bulletin-year">Ano de Referência</Label>
+                                        <Select name="bulletin-year" defaultValue={String(new Date().getFullYear())}>
+                                            <SelectTrigger><SelectValue/></SelectTrigger>
+                                            <SelectContent>
+                                                {[new Date().getFullYear() -1, new Date().getFullYear(), new Date().getFullYear() + 1].map(year => (
+                                                    <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Ordens de Serviço Concluídas</Label>
+                                    <Card className="max-h-64 overflow-y-auto">
+                                        <CardContent className="p-3">
+                                        {availableOsForBulletin.length > 0 ? (
+                                            availableOsForBulletin.map(os => (
+                                            <div key={os.id} className="flex items-center space-x-2 py-2 border-b last:border-b-0">
+                                                <Checkbox 
+                                                id={`os-check-${os.id}`} 
+                                                onCheckedChange={(checked) => {
+                                                    setSelectedOsForBulletin(prev => ({...prev, [os.id]: !!checked}))
+                                                }}
+                                                />
+                                                <Label htmlFor={`os-check-${os.id}`} className="flex-1 cursor-pointer">
+                                                <div className="flex justify-between">
+                                                    <span>{os.title}</span>
+                                                    <span className="text-muted-foreground font-mono text-xs">{os.id}</span>
+                                                </div>
+                                                </Label>
                                             </div>
-                                            </Label>
-                                        </div>
-                                        ))
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground text-center py-4">Nenhuma OS concluída disponível para medição.</p>
-                                    )}
-                                    </CardContent>
-                                </Card>
+                                            ))
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground text-center py-4">Nenhuma OS concluída disponível para medição.</p>
+                                        )}
+                                        </CardContent>
+                                    </Card>
+                                </div>
                             </div>
-                            </div>
+                            <DialogFooter>
+                                <Button type="button" variant="outline" onClick={() => setNewBulletinDialogOpen(false)}>Cancelar</Button>
+                                <Button type="submit" form="new-bulletin-form">Criar Boletim</Button>
+                            </DialogFooter>
                         </form>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setNewBulletinDialogOpen(false)}>Cancelar</Button>
-                            <Button type="submit" form="new-bulletin-form">Criar Boletim</Button>
-                        </DialogFooter>
                         </DialogContent>
                     </Dialog>
                  )}
