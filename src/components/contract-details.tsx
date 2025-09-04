@@ -1197,7 +1197,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                       </TableHeader>
                                       <TableBody>
                                         {Array.from(consolidatedItems.values()).map(item => (
-                                          <TableRow key={item.id}>
+                                          <TableRow key={item.contractItemId}>
                                             <TableCell>{getItemName(item.contractItemId)}</TableCell>
                                             <TableCell className="text-right">{item.measuredValue}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(item.totalValue)}</TableCell>
