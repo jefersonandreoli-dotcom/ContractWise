@@ -75,3 +75,20 @@ export interface User {
   section?: string; // Only for 'Chefe de Serviço'
   avatarUrl?: string;
 }
+
+export interface IMSQuestion {
+  id: string;
+  text: string;
+}
+
+export interface IMSReport {
+  id: string;
+  bulletinId: string;
+  contractId: string;
+  createdAt: string;
+  responses: {
+    questionId: string;
+    score: number;
+  }[];
+  averageScore: number;
+}

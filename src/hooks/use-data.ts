@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User } from '@/lib/types';
+import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User, IMSReport } from '@/lib/types';
 import { 
   contracts as initialContracts,
   serviceOrders as initialServiceOrders,
   measurements as initialMeasurements,
   bulletins as initialBulletins,
   users as initialUsers,
+  imsReports as initialImsReports,
+  imsQuestions as ImsQuestionsData,
 } from '@/lib/data';
 import { create } from 'zustand';
 import { useToast } from './use-toast';
@@ -50,6 +52,7 @@ const useDataStore = create<any>((set: any, get: any) => ({
   measurements: [],
   bulletins: [],
   users: [],
+  imsReports: [],
   
   initialize: () => {
     set({
@@ -58,6 +61,7 @@ const useDataStore = create<any>((set: any, get: any) => ({
       measurements: getInitialState<Measurement>('contractwise-measurements', initialMeasurements, DATA_VERSION),
       bulletins: getInitialState<MeasurementBulletin>('contractwise-bulletins', initialBulletins, DATA_VERSION),
       users: getInitialState<User>('contractwise-users', initialUsers, DATA_VERSION),
+      imsReports: getInitialState<IMSReport>('contractwise-imsReports', initialImsReports, DATA_VERSION),
     });
   },
 
@@ -80,6 +84,7 @@ const useDataStore = create<any>((set: any, get: any) => ({
           get().updateAndPersist('serviceOrders', data.serviceOrders);
           get().updateAndPersist('measurements', data.measurements);
           get().updateAndPersist('bulletins', data.bulletins);
+          get().updateAndPersist('imsReports', data.imsReports || []);
           // Force a reload to ensure all components refresh with the new data
           window.location.reload();
       } else {
@@ -105,6 +110,7 @@ export function useData() {
     measurements, 
     bulletins, 
     users, 
+    imsReports,
     initialize, 
     updateAndPersist,
     importData
@@ -174,6 +180,7 @@ export function useData() {
     updateAndPersist('serviceOrders', serviceOrders.filter(so => so.contractId !== contractId));
     updateAndPersist('measurements', measurements.filter(m => !osIdsToDelete.has(m.serviceOrderId)));
     updateAndPersist('bulletins', bulletins.filter(b => b.contractId !== contractId));
+    updateAndPersist('imsReports', imsReports.filter((r: IMSReport) => r.contractId !== contractId));
   };
 
   // --------- Service Orders ---------
@@ -255,12 +262,23 @@ export function useData() {
    const addBulletin = (newBulletin: MeasurementBulletin) => {
     const updated = [newBulletin, ...bulletins];
     updateAndPersist('bulletins', updated);
+    return newBulletin;
   };
 
   const getBulletinsByContract = useCallback((contractId: string) => {
     return bulletins.filter(b => b.contractId === contractId).sort((a, b) => parseInt(b.id.split('-')[1]) - parseInt(a.id.split('-')[1]));
   }, [bulletins]);
 
+  const getBulletinById = useCallback((id: string) => bulletins.find(b => b.id === id), [bulletins]);
+
+
+  // --------- IMS ---------
+  const imsQuestions = ImsQuestionsData;
+
+  const addImsReport = (newReport: IMSReport) => {
+    const updated = [newReport, ...imsReports];
+    updateAndPersist('imsReports', updated);
+  }
 
   return {
     // State
@@ -269,6 +287,8 @@ export function useData() {
     measurements,
     bulletins,
     users,
+    imsReports,
+    imsQuestions,
     currentUser,
     loading,
 
@@ -290,6 +310,8 @@ export function useData() {
     getMeasurementsByContract,
     addBulletin,
     getBulletinsByContract,
+    getBulletinById,
+    addImsReport,
     importData,
     // Expose Zustand's getState for the export function in the header
     getState: useDataStore.getState,

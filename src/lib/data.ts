@@ -1,4 +1,4 @@
-import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User } from './types';
+import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User, IMSReport } from './types';
 
 // --- USERS ---
 export const users: User[] = [
@@ -106,3 +106,14 @@ export const bulletins: MeasurementBulletin[] = [
     { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'], createdAt: '2024-01-31' },
     { id: 'BM-1709251200', name: 'Medição Fevereiro/24 - Estrutura', contractId: 'CON-001', serviceOrderIds: ['OS-002'], createdAt: '2024-02-29' }
 ];
+
+// --- IMS ---
+export const imsQuestions = [
+    { id: 'Q1', text: 'Os serviços foram executados dentro do prazo acordado?' },
+    { id: 'Q2', text: 'A qualidade dos materiais empregados atendeu às especificações?' },
+    { id: 'Q3', text: 'A equipe demonstrou organização e limpeza no local de trabalho?' },
+    { id: 'Q4', text: 'A comunicação com a equipe de fiscalização foi clara e eficiente?' },
+    { id: 'Q5', text: 'As normas de segurança do trabalho foram devidamente seguidas?' },
+];
+
+export const imsReports: IMSReport[] = [];

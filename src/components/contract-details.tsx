@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Calendar,
   FileText,
@@ -110,6 +111,7 @@ interface ContractDetailsProps {
 }
 
 export default function ContractDetails({ contract: initialContract }: ContractDetailsProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const {
     serviceOrders,
@@ -144,6 +146,9 @@ export default function ContractDetails({ contract: initialContract }: ContractD
   const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
   
   const [isNewBulletinDialogOpen, setNewBulletinDialogOpen] = useState(false);
+  const [isImsPromptOpen, setImsPromptOpen] = useState(false);
+  const [lastCreatedBulletin, setLastCreatedBulletin] = useState<MeasurementBulletin | null>(null);
+
   const [selectedOsForBulletin, setSelectedOsForBulletin] = useState<Record<string, boolean>>({});
   const [selectedManagers, setSelectedManagers] = useState<string[]>(contract.managerIds);
   const [pendingSchedule, setPendingSchedule] = useState<Record<string, number>>({});
@@ -321,18 +326,25 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     // Use the 15th day of the month to represent the bulletin's creation date
     const bulletinDate = new Date(Date.UTC(year, month - 1, 15));
     
-    const newBulletin: MeasurementBulletin = {
-      id: `BM-${Date.now()}`,
+    const newBulletinData: Omit<MeasurementBulletin, 'id'> = {
       contractId: contract.id,
       name,
       serviceOrderIds: selectedIds,
       createdAt: bulletinDate.toISOString(),
     };
 
-    addBulletin(newBulletin);
+    const newBulletin = addBulletin({
+      id: `BM-${Date.now()}`,
+      ...newBulletinData
+    });
+    
     setNewBulletinDialogOpen(false);
     setSelectedOsForBulletin({});
-     toast({ title: 'Sucesso', description: `Boletim de medição "${name}" criado.` });
+    
+    toast({ title: 'Sucesso', description: `Boletim de medição "${name}" criado.` });
+
+    setLastCreatedBulletin(newBulletin);
+    setImsPromptOpen(true);
   };
   
   const handleStatusChange = (newStatus: ContractStatus) => {
@@ -1234,6 +1246,25 @@ export default function ContractDetails({ contract: initialContract }: ContractD
             </form>
             </DialogContent>
         </Dialog>
+         {/* IMS Prompt Dialog */}
+        <AlertDialog open={isImsPromptOpen} onOpenChange={setImsPromptOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Instrumento de Medição de Serviços (IMS)</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        O boletim de medição foi criado com sucesso. Você deseja preencher o relatório de IMS para este boletim agora?
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => setLastCreatedBulletin(null)}>Depois</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => {
+                        if (lastCreatedBulletin) {
+                            router.push(`/ims/new/${lastCreatedBulletin.id}`);
+                        }
+                    }}>Sim, preencher</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </CardContent>
     </Card>
   );
