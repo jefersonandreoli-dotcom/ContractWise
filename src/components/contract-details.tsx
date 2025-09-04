@@ -32,7 +32,7 @@ import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem, FinancialScheduleItem } from '@/lib/types';
+import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem, FinancialScheduleItem, IMSReport } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -127,6 +127,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     getBulletinsByContract,
     updateContract,
     getContractById,
+    imsReports,
   } = useData();
   
   // Use state to manage the contract details, so it can be updated after editing
@@ -1157,6 +1158,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                        }, new Map<string, Measurement & { totalValue: number }>());
                        
                        const bulletinTotalValue = Array.from(consolidatedItems.values()).reduce((sum, item) => sum + item.totalValue, 0);
+                       const hasImsReport = imsReports.some((report: IMSReport) => report.bulletinId === bulletin.id);
 
                       return (
                         <AccordionItem value={bulletin.id} key={bulletin.id}>
@@ -1180,10 +1182,20 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                       ))}
                                     </ul>
                                   </div>
-                                  <Button variant="outline" size="sm" onClick={() => handleExportBulletin(bulletin)}>
-                                    <FileDown className="mr-2 h-4 w-4" />
-                                    Exportar para Excel
-                                  </Button>
+                                  <div className="flex items-center gap-2">
+                                     {hasImsReport && (
+                                       <Button asChild variant="secondary" size="sm">
+                                         <Link href={`/ims/new/${bulletin.id}`}>
+                                            <FileText className="mr-2 h-4 w-4" />
+                                            Consultar IMS
+                                          </Link>
+                                       </Button>
+                                     )}
+                                      <Button variant="outline" size="sm" onClick={() => handleExportBulletin(bulletin)}>
+                                        <FileDown className="mr-2 h-4 w-4" />
+                                        Exportar para Excel
+                                      </Button>
+                                  </div>
                                 </div>
                                 <div>
                                    <h4 className="font-semibold mb-2">Itens Medidos (Consolidado):</h4>
