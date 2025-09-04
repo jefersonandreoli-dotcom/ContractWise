@@ -84,6 +84,8 @@ const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Cancelada: 'bg-gray-100 text-gray-800 border-gray-200',
 };
 
+const allServiceOrderStatuses: ServiceOrderStatus[] = ['Aberta', 'Em Andamento', 'Concluída', 'Cancelada'];
+
 
 const contractEditSchema = z.object({
   title: z.string().min(1, 'O título é obrigatório.'),
@@ -249,25 +251,41 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     setEditOsDialogOpen(true);
   };
   
-  const handleFinalizeServiceOrder = (osId: string) => {
-    const osToFinalize = contractServiceOrders.find(os => os.id === osId);
-    if (!osToFinalize) return;
+  const handleServiceOrderStatusChange = (osId: string, newStatus: ServiceOrderStatus) => {
+    const osToUpdate = contractServiceOrders.find(os => os.id === osId);
+    if (!osToUpdate || osToUpdate.status === newStatus) return;
 
-    const hasMeasurements = contractMeasurements.some(m => m.serviceOrderId === osId);
-    if (!hasMeasurements) {
-      toast({
-        variant: 'destructive',
-        title: 'Finalização Bloqueada',
-        description: 'Não é possível finalizar uma OS sem medições registradas.',
-      });
-      return;
+    // Rule 1: Cannot conclude an OS without measurements
+    if (newStatus === 'Concluída') {
+        const hasMeasurements = contractMeasurements.some(m => m.serviceOrderId === osId);
+        if (!hasMeasurements) {
+          toast({
+            variant: 'destructive',
+            title: 'Finalização Bloqueada',
+            description: 'Não é possível finalizar uma OS sem medições registradas.',
+          });
+          return;
+        }
     }
 
-    updateServiceOrder({ ...osToFinalize, status: 'Concluída' });
+    // Rule 2: Cannot reopen an OS that is already part of a bulletin
+    if (osToUpdate.status === 'Concluída' && newStatus !== 'Concluída') {
+        const isOsInBulletin = contractBulletins.some(b => b.serviceOrderIds.includes(osId));
+        if (isOsInBulletin) {
+            toast({
+                variant: 'destructive',
+                title: 'Alteração Bloqueada',
+                description: 'Esta OS já faz parte de um boletim faturado e não pode ser reaberta.',
+            });
+            return;
+        }
+    }
+
+    updateServiceOrder({ ...osToUpdate, status: newStatus });
 
     toast({
-      title: 'Ordem de Serviço Finalizada',
-      description: `A OS foi marcada como concluída e agora pode ser incluída em um boletim de medição.`,
+      title: 'Status da OS Atualizado',
+      description: `O status da OS "${osToUpdate.title}" foi alterado para "${newStatus}".`,
     });
   };
 
@@ -603,8 +621,8 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                     <TableRow>
                       <TableHead>Nº da OS</TableHead>
                       <TableHead>Título</TableHead>
-                      <TableHead>Status</TableHead>
                       <TableHead>Data Criação</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -614,48 +632,39 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                         <TableRow key={os.id}>
                            <TableCell className="font-mono">{os.id}</TableCell>
                           <TableCell className="font-medium">{os.title}</TableCell>
-                          <TableCell><Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge></TableCell>
                           <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
+                          <TableCell>
+                             {canEdit ? (
+                                <Select 
+                                   value={os.status} 
+                                   onValueChange={(value: ServiceOrderStatus) => handleServiceOrderStatusChange(os.id, value)}
+                                >
+                                  <SelectTrigger className="w-[150px] h-9">
+                                     <SelectValue>
+                                        <Badge variant="outline" className={serviceOrderStatusColors[os.status] + " text-xs"}>{os.status}</Badge>
+                                     </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {allServiceOrderStatuses.map(status => (
+                                      <SelectItem key={status} value={status}>{status}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                             ) : (
+                               <Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge>
+                             )}
+                          </TableCell>
                           <TableCell className="text-right space-x-1">
                              <Button asChild variant="outline" size="sm">
                               <Link href={`/contracts/${contract.id}/os/${os.id}`}>
                                 Detalhes <ArrowRight className="ml-2 h-4 w-4" />
                               </Link>
                             </Button>
-                            {os.status === 'Aberta' && canEdit && (
-                              <>
-                                <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)}>
-                                  <Pencil className="h-4 w-4" />
-                                  <span className="sr-only">Editar OS</span>
-                                </Button>
-                                 <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <Button variant="outline" size="icon" className="h-9 w-9 hover:bg-green-50 hover:text-green-700">
-                                      <Check className="h-4 w-4" />
-                                      <span className="sr-only">Finalizar OS</span>
-                                    </Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>Confirmar Finalização da OS</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                        A OS "{os.title}" será marcada como "Concluída" e poderá ser incluída em um boletim de medição.
-                                        Após a finalização, não será mais possível adicionar novas medições a ela.
-                                        <div className="mt-4 flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm p-3 rounded-md w-full">
-                                          <AlertTriangle className="h-5 w-5 flex-shrink-0" />
-                                          <span>Esta ação não poderá ser desfeita.</span>
-                                      </div>
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleFinalizeServiceOrder(os.id)}>
-                                        Sim, finalizar
-                                      </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
-                              </>
+                            {canEdit && (
+                              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)} disabled={os.status !== 'Aberta'}>
+                                <Pencil className="h-4 w-4" />
+                                <span className="sr-only">Editar OS</span>
+                              </Button>
                             )}
                           </TableCell>
                         </TableRow>
