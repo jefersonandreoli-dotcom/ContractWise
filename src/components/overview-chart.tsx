@@ -7,7 +7,7 @@ import { useData } from '@/hooks/use-data';
 const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 export function OverviewChart() {
-  const { measurements, serviceOrders, contracts, loading } = useData();
+  const { measurements, serviceOrders, contracts, bulletins, loading, currentUser } = useData();
   const [chartData, setChartData] = useState<any[]>([]);
 
   const processedData = useMemo(() => {
@@ -17,41 +17,52 @@ export function OverviewChart() {
       total: 0,
     }));
 
-    if (loading) return monthlyTotals;
+    if (loading || !currentUser) return monthlyTotals;
+    
+    // Filter contracts visible to the current user
+    const visibleContracts = contracts.filter(c => {
+        if (!currentUser) return false;
+        switch (currentUser.role) {
+          case 'ADM':
+            return true;
+          case 'Chefe de Serviço':
+            return c.section === currentUser.section;
+          case 'Gestor':
+            return c.managerIds.includes(currentUser.id);
+          default:
+            return false;
+        }
+    });
+    const visibleContractIds = new Set(visibleContracts.map(c => c.id));
+    
+    // Filter bulletins belonging to visible contracts
+    const visibleBulletins = bulletins.filter(b => visibleContractIds.has(b.contractId));
 
-    // Get IDs of all concluded service orders
-    const concludedServiceOrderIds = new Set(
-      serviceOrders.filter(so => so.status === 'Concluída').map(so => so.id)
-    );
 
-    // Filter measurements that belong to concluded service orders
-    const concludedMeasurements = measurements.filter(m => concludedServiceOrderIds.has(m.serviceOrderId));
-
-    // Calculate the total value for each measurement and aggregate by month
-    concludedMeasurements.forEach(measurement => {
-      const serviceOrder = serviceOrders.find(so => so.id === measurement.serviceOrderId);
-      if (!serviceOrder) return;
-      
-      const contract = contracts.find(c => c.id === serviceOrder.contractId);
+    // Aggregate total value for each bulletin by month
+    visibleBulletins.forEach(bulletin => {
+      const contract = contracts.find(c => c.id === bulletin.contractId);
       if (!contract) return;
       
-      const contractItem = contract.items.find(item => item.id === measurement.contractItemId);
-      if (!contractItem) return;
+      const bulletinMeasurements = measurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
 
-      const measurementValue = measurement.measuredValue * (contractItem.materialCost + contractItem.laborCost);
-      
-      // The date of finalization of the SO should be considered, but we don't have it.
-      // Let's use the measurement date as a proxy.
-      const measurementDate = new Date(measurement.date);
-      const monthIndex = measurementDate.getMonth(); // 0-11
+      const bulletinValue = bulletinMeasurements.reduce((mSum, m) => {
+          const item = contract.items.find(i => i.id === m.contractItemId);
+          const price = item ? item.materialCost + item.laborCost : 0;
+          return mSum + (m.measuredValue * price);
+      }, 0);
+
+      // Use the bulletin creation date to determine the month
+      const bulletinDate = new Date(bulletin.createdAt);
+      const monthIndex = bulletinDate.getUTCMonth(); // 0-11
       
       if (monthlyTotals[monthIndex]) {
-        monthlyTotals[monthIndex].total += measurementValue;
+        monthlyTotals[monthIndex].total += bulletinValue;
       }
     });
 
     return monthlyTotals;
-  }, [measurements, serviceOrders, contracts, loading]);
+  }, [measurements, bulletins, contracts, loading, currentUser]);
   
   useEffect(() => {
     setChartData(processedData);
@@ -92,7 +103,7 @@ export function OverviewChart() {
             borderRadius: "var(--radius)",
           }}
         />
-        <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="total" name="Valor Medido" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
