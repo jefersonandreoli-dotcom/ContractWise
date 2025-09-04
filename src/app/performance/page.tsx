@@ -54,9 +54,13 @@ export default function PerformancePage() {
                 return [];
         }
     }, [contracts, currentUser]);
+    
+    const formatCurrency = (value: number) => {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    }
 
     const performanceData = useMemo(() => {
-        const breakdown: Map<string, { year: number, month: number, predicted: number, performed: number, measuredContracts: Set<string> }> = new Map();
+        const breakdown: Map<string, { year: number, month: number, predicted: number, performed: number, measuredContracts: Map<string, { title: string, value: number }> }> = new Map();
 
         visibleContracts.forEach(contract => {
             if (!contract.startDate || !contract.endDate) return;
@@ -71,7 +75,7 @@ export default function PerformancePage() {
                 const key = `${year}-${month}`;
 
                 if (!breakdown.has(key)) {
-                    breakdown.set(key, { year, month, predicted: 0, performed: 0, measuredContracts: new Set() });
+                    breakdown.set(key, { year, month, predicted: 0, performed: 0, measuredContracts: new Map() });
                 }
                 const monthData = breakdown.get(key)!;
 
@@ -79,11 +83,13 @@ export default function PerformancePage() {
                 const scheduleItem = contract.schedule?.find(s => s.year === year && s.month === month);
                 monthData.predicted += scheduleItem?.predictedValue || 0;
 
-                // Sum Performed Value
+                // Sum Performed Value per contract
                 const contractBulletins = bulletins.filter(b => b.contractId === contract.id);
                 const contractMeasurements = measurements.filter(m => contractBulletins.some(b => b.serviceOrderIds.includes(m.serviceOrderId)));
+                
+                let monthlyPerformedForContract = 0;
 
-                const monthlyPerformed = contractBulletins.reduce((sum, bulletin) => {
+                contractBulletins.forEach(bulletin => {
                     const bulletinDate = new Date(bulletin.createdAt);
                     if (bulletinDate.getUTCFullYear() === year && (bulletinDate.getUTCMonth() + 1) === month) {
                         const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
@@ -92,17 +98,20 @@ export default function PerformancePage() {
                             const price = item ? item.materialCost + item.laborCost : 0;
                             return mSum + (m.measuredValue * price);
                         }, 0);
-                        
-                        if (bulletinValue > 0) {
-                            monthData.measuredContracts.add(contract.title);
-                        }
-                        
-                        return sum + bulletinValue;
+                        monthlyPerformedForContract += bulletinValue;
                     }
-                    return sum;
-                }, 0);
+                });
 
-                monthData.performed += monthlyPerformed;
+                if (monthlyPerformedForContract > 0) {
+                    const existingContract = monthData.measuredContracts.get(contract.id);
+                    if (existingContract) {
+                        existingContract.value += monthlyPerformedForContract;
+                    } else {
+                        monthData.measuredContracts.set(contract.id, { title: contract.title, value: monthlyPerformedForContract });
+                    }
+                }
+                
+                monthData.performed += monthlyPerformedForContract;
 
                 current.setUTCMonth(current.getUTCMonth() + 1);
             }
@@ -112,19 +121,19 @@ export default function PerformancePage() {
 
     }, [visibleContracts, bulletins, measurements]);
 
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-    }
-    
      const handleExport = () => {
         const dataForSheet = performanceData.map(item => {
             const deviation = item.performed - item.predicted;
+            const contractsMeasuredString = Array.from(item.measuredContracts.values())
+                .map(c => `${c.title} (${formatCurrency(c.value)})`)
+                .join(', ');
+                
             return {
                 'Mês/Ano': `${monthNames[item.month - 1]}/${item.year}`,
                 'Previsão (R$)': item.predicted,
                 'Realizado (R$)': item.performed,
                 'Desvio (R$)': deviation,
-                'Contratos Medidos': Array.from(item.measuredContracts).join(', '),
+                'Contratos Medidos': contractsMeasuredString,
             };
         });
 
@@ -143,7 +152,7 @@ export default function PerformancePage() {
         const ws = XLSX.utils.aoa_to_sheet(wsData);
 
         // Styling
-        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 50 }];
+        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 100 }];
         ws['A1'].s = { font: { bold: true, sz: 16 } };
         ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
 
@@ -155,13 +164,18 @@ export default function PerformancePage() {
              if(ws[cell]) ws[cell].s = { font: { bold: true } };
         });
 
-        for (let i = 0; i < dataForSheet.length + 1; i++) {
+        for (let i = 0; i < dataForSheet.length; i++) {
             const row = 4 + i;
             ['B', 'C', 'D'].forEach(col => {
                 const cellRef = `${col}${row}`;
                 if(ws[cellRef]) { ws[cellRef].t = 'n'; ws[cellRef].z = '"R$"#,##0.00'; }
             });
         }
+         const totalsRowRef = dataForSheet.length + 5;
+         ['B', 'C', 'D'].forEach(col => {
+                const cellRef = `${col}${totalsRowRef}`;
+                if(ws[cellRef]) { ws[cellRef].t = 'n'; ws[cellRef].z = '"R$"#,##0.00'; }
+         });
         
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Desempenho Consolidado");
@@ -261,7 +275,7 @@ export default function PerformancePage() {
                                     <TableHead className="text-right">Previsão (R$)</TableHead>
                                     <TableHead className="text-right">Realizado (R$)</TableHead>
                                     <TableHead className="text-right">Desvio (R$)</TableHead>
-                                    <TableHead>Contratos Medidos</TableHead>
+                                    <TableHead>Contratos Medidos (Valor)</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -276,7 +290,7 @@ export default function PerformancePage() {
                                                 {formatCurrency(deviation)}
                                             </TableCell>
                                             <TableCell className="text-xs text-muted-foreground">
-                                                {Array.from(data.measuredContracts).join(', ')}
+                                                {Array.from(data.measuredContracts.values()).map(c => `${c.title} (${formatCurrency(c.value)})`).join(', ')}
                                             </TableCell>
                                         </TableRow>
                                     );
