@@ -36,6 +36,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { saveAvatar } from '@/ai/services/avatarService';
+
 
 const userSchema = z.object({
   name: z.string().min(1, 'O nome é obrigatório.'),
@@ -120,16 +122,32 @@ export default function TeamPage() {
   };
 
 
-  const onSubmit = (data: UserFormValues) => {
-    const avatarUrl = data.avatarUrl || userToEdit?.avatarUrl || `https://i.pravatar.cc/150?u=user-${Date.now()}`;
+  const onSubmit = async (data: UserFormValues) => {
+    const userId = userToEdit ? userToEdit.id : `user-${Date.now()}`;
+    let finalAvatarUrl = userToEdit?.avatarUrl || `https://i.pravatar.cc/150?u=${userId}`;
+
+    if (data.avatarUrl && data.avatarUrl.startsWith('data:image')) {
+      try {
+        await saveAvatar(userId, data.avatarUrl);
+        // In a real app with a DB, you might store a URL from a storage service.
+        // For this simulation, we'll continue using the data URI.
+        finalAvatarUrl = data.avatarUrl;
+        toast({ title: "Avatar Salvo", description: "A nova imagem do avatar foi salva no servidor." });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Erro ao Salvar Avatar", description: "Não foi possível salvar a imagem no servidor." });
+        return;
+      }
+    }
+
+
     if (userToEdit) { // Editing
-      updateUser({ ...userToEdit, ...data, avatarUrl });
+      updateUser({ ...userToEdit, ...data, avatarUrl: finalAvatarUrl });
       toast({ title: "Colaborador Atualizado", description: "As informações foram salvas." });
     } else { // Adding
       addUser({ 
-        id: `user-${Date.now()}`,
+        id: userId,
         ...data,
-        avatarUrl, 
+        avatarUrl: finalAvatarUrl, 
       });
       toast({ title: "Colaborador Adicionado", description: "O novo usuário foi criado." });
     }
