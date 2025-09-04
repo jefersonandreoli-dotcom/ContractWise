@@ -33,6 +33,8 @@ export const contracts: Contract[] = [
     schedule: [
       { year: 2024, month: 1, predictedValue: 100000 },
       { year: 2024, month: 2, predictedValue: 120000 },
+      { year: 2024, month: 3, predictedValue: 150000 },
+      { year: 2024, month: 4, predictedValue: 130000 },
     ]
   },
   {
@@ -53,6 +55,11 @@ export const contracts: Contract[] = [
        { id: "3.2", name: "Montagem de Quadros Elétricos", unit: "un", quantity: 10, materialCost: 8000, laborCost: 2500 },
        { id: "3.3", name: "Sistema de Aterramento", unit: "conj", quantity: 1, materialCost: 15000, laborCost: 10000 },
     ],
+    schedule: [
+      { year: 2024, month: 3, predictedValue: 80000 },
+      { year: 2024, month: 4, predictedValue: 95000 },
+      { year: 2024, month: 5, predictedValue: 110000 },
+    ]
   },
    {
     id: 'CON-003',
@@ -77,17 +84,22 @@ export const contracts: Contract[] = [
 // --- SERVICE ORDERS ---
 export const serviceOrders: ServiceOrder[] = [
   { id: 'OS-001', contractId: 'CON-001', title: 'Medição Inicial das Fundações', description: 'Levantamento e medição das sapatas executadas na primeira quinzena.', status: 'Concluída', createdAt: '2024-01-30' },
-  { id: 'OS-002', contractId: 'CON-001', title: ' concretagem do 1º Pavimento', description: 'Medição do volume de concreto utilizado no primeiro pavimento.', status: 'Aberta', createdAt: '2024-02-18' },
+  { id: 'OS-002', contractId: 'CON-001', title: 'Concretagem do 1º Pavimento', description: 'Medição do volume de concreto utilizado no primeiro pavimento.', status: 'Concluída', createdAt: '2024-02-18' },
   { id: 'OS-003', contractId: 'CON-002', title: 'Lançamento de Cabos - Térreo', description: 'Medir a quantidade de cabos lançados no andar térreo.', status: 'Aberta', createdAt: '2024-03-25' },
 ];
 
 // --- MEASUREMENTS ---
 export const measurements: Measurement[] = [
+  // OS-001
   { id: 'M-001', serviceOrderId: 'OS-001', contractItemId: '1.1', date: '2024-01-29', measuredValue: 80, notes: 'Blocos A e B' },
   { id: 'M-002', serviceOrderId: 'OS-001', contractItemId: '1.2', date: '2024-01-29', measuredValue: 120, notes: 'Pilares e vigas do subsolo' },
+  // OS-002
+  { id: 'M-003', serviceOrderId: 'OS-002', contractItemId: '1.2', date: '2024-02-25', measuredValue: 150, notes: 'Laje e pilares do 1º andar' },
+  { id: 'M-004', serviceOrderId: 'OS-002', contractItemId: '2.1', date: '2024-02-28', measuredValue: 500, notes: 'Alvenaria do térreo' },
 ];
 
 // --- BULLETINS ---
 export const bulletins: MeasurementBulletin[] = [
-    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'], createdAt: '2024-01-31' }
+    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'], createdAt: '2024-01-31' },
+    { id: 'BM-1709251200', name: 'Medição Fevereiro/24 - Estrutura', contractId: 'CON-001', serviceOrderIds: ['OS-002'], createdAt: '2024-02-29' }
 ];
