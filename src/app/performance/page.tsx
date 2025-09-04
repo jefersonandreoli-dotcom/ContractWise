@@ -56,7 +56,7 @@ export default function PerformancePage() {
     }, [contracts, currentUser]);
 
     const performanceData = useMemo(() => {
-        const breakdown: Map<string, { year: number, month: number, predicted: number, performed: number }> = new Map();
+        const breakdown: Map<string, { year: number, month: number, predicted: number, performed: number, measuredContracts: Set<string> }> = new Map();
 
         visibleContracts.forEach(contract => {
             if (!contract.startDate || !contract.endDate) return;
@@ -71,7 +71,7 @@ export default function PerformancePage() {
                 const key = `${year}-${month}`;
 
                 if (!breakdown.has(key)) {
-                    breakdown.set(key, { year, month, predicted: 0, performed: 0 });
+                    breakdown.set(key, { year, month, predicted: 0, performed: 0, measuredContracts: new Set() });
                 }
                 const monthData = breakdown.get(key)!;
 
@@ -92,6 +92,11 @@ export default function PerformancePage() {
                             const price = item ? item.materialCost + item.laborCost : 0;
                             return mSum + (m.measuredValue * price);
                         }, 0);
+                        
+                        if (bulletinValue > 0) {
+                            monthData.measuredContracts.add(contract.title);
+                        }
+                        
                         return sum + bulletinValue;
                     }
                     return sum;
@@ -119,6 +124,7 @@ export default function PerformancePage() {
                 'Previsão (R$)': item.predicted,
                 'Realizado (R$)': item.performed,
                 'Desvio (R$)': deviation,
+                'Contratos Medidos': Array.from(item.measuredContracts).join(', '),
             };
         });
 
@@ -128,20 +134,20 @@ export default function PerformancePage() {
         const wsData = [
             ["Relatório de Desempenho Físico-Financeiro Consolidado"],
             [],
-            ["Mês/Ano", "Previsão (R$)", "Realizado (R$)", "Desvio (R$)"],
+            ["Mês/Ano", "Previsão (R$)", "Realizado (R$)", "Desvio (R$)", "Contratos Medidos"],
             ...dataForSheet.map(Object.values),
             [],
-            ["TOTAIS", totalPredicted, totalPerformed, totalPerformed - totalPredicted]
+            ["TOTAIS", totalPredicted, totalPerformed, totalPerformed - totalPredicted, ""]
         ];
 
         const ws = XLSX.utils.aoa_to_sheet(wsData);
 
         // Styling
-        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }];
+        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 50 }];
         ws['A1'].s = { font: { bold: true, sz: 16 } };
-        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
 
-        ['A3', 'B3', 'C3', 'D3'].forEach(cell => {
+        ['A3', 'B3', 'C3', 'D3', 'E3'].forEach(cell => {
              if(ws[cell]) ws[cell].s = { font: { bold: true } };
         });
         const totalRow = dataForSheet.length + 5;
@@ -251,10 +257,11 @@ export default function PerformancePage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-[200px]">Mês/Ano</TableHead>
+                                    <TableHead className="w-[150px]">Mês/Ano</TableHead>
                                     <TableHead className="text-right">Previsão (R$)</TableHead>
                                     <TableHead className="text-right">Realizado (R$)</TableHead>
                                     <TableHead className="text-right">Desvio (R$)</TableHead>
+                                    <TableHead>Contratos Medidos</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -268,6 +275,9 @@ export default function PerformancePage() {
                                             <TableCell className={`text-right font-semibold ${deviation < 0 ? 'text-red-500' : deviation > 0 ? 'text-green-600' : ''}`}>
                                                 {formatCurrency(deviation)}
                                             </TableCell>
+                                            <TableCell className="text-xs text-muted-foreground">
+                                                {Array.from(data.measuredContracts).join(', ')}
+                                            </TableCell>
                                         </TableRow>
                                     );
                                 })}
@@ -278,6 +288,7 @@ export default function PerformancePage() {
                                     <TableCell className="text-right">
                                         {formatCurrency(performanceData.reduce((acc, d) => acc + (d.performed - d.predicted), 0))}
                                     </TableCell>
+                                     <TableCell></TableCell>
                                 </TableRow>
                             </TableBody>
                         </Table>
