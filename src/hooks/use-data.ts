@@ -9,77 +9,112 @@ import {
   bulletins as initialBulletins,
   users as initialUsers,
 } from '@/lib/data';
+import { create } from 'zustand';
 
 // --- Generic LocalStorage Initializer ---
-const createStorageHook = <T>(key: string, initialData: T[], version?: number) => {
+const getInitialState = <T>(key: string, initialData: T[], version?: number): T[] => {
   try {
     if (typeof window !== 'undefined') {
       const storedValue = localStorage.getItem(key);
       const storedVersion = localStorage.getItem(`${key}-version`);
       
-      // If version is provided and doesn't match, force re-initialization
       if (version && String(version) !== storedVersion) {
          localStorage.setItem(key, JSON.stringify(initialData));
          localStorage.setItem(`${key}-version`, String(version));
          return initialData;
       }
       
-      if (!storedValue) {
-        localStorage.setItem(key, JSON.stringify(initialData));
-        if (version) {
-           localStorage.setItem(`${key}-version`, String(version));
-        }
-        return initialData;
+      if (storedValue) {
+        return JSON.parse(storedValue);
       }
-      return JSON.parse(storedValue);
     }
   } catch (error) {
     console.error(`Error with localStorage for key "${key}":`, error);
   }
+  // Fallback if window is not defined or if there's an error
   return initialData;
 };
 
 const DATA_VERSION = 2; // Increment this to force-reset data on next load
 
+// --- Zustand Store ---
+// We use Zustand to allow components like the Header to access state-updating functions
+// without needing to be wrapped in a context provider from the root layout.
+const useDataStore = create<any>((set: any, get: any) => ({
+  contracts: [],
+  serviceOrders: [],
+  measurements: [],
+  bulletins: [],
+  users: [],
+  
+  initialize: () => {
+    set({
+      contracts: getInitialState<Contract>('contractwise-contracts', initialContracts, DATA_VERSION),
+      serviceOrders: getInitialState<ServiceOrder>('contractwise-serviceOrders', initialServiceOrders, DATA_VERSION),
+      measurements: getInitialState<Measurement>('contractwise-measurements', initialMeasurements, DATA_VERSION),
+      bulletins: getInitialState<MeasurementBulletin>('contractwise-bulletins', initialBulletins, DATA_VERSION),
+      users: getInitialState<User>('contractwise-users', initialUsers, DATA_VERSION),
+    });
+  },
+
+  updateAndPersist: (key: string, data: any) => {
+    set({ [key]: data });
+    try {
+      if(typeof window !== 'undefined') {
+        localStorage.setItem(`contractwise-${key}`, JSON.stringify(data));
+      }
+    } catch (e) {
+      console.error(`Failed to save to localStorage for key ${key}`, e);
+    }
+  },
+
+  importData: (data: any) => {
+      // Basic validation
+      if (data && data.users && data.contracts && data.serviceOrders && data.measurements && data.bulletins) {
+          get().updateAndPersist('users', data.users);
+          get().updateAndPersist('contracts', data.contracts);
+          get().updateAndPersist('serviceOrders', data.serviceOrders);
+          get().updateAndPersist('measurements', data.measurements);
+          get().updateAndPersist('bulletins', data.bulletins);
+          // Force a reload to ensure all components refresh with the new data
+          window.location.reload();
+      } else {
+          throw new Error("Invalid data structure for import.");
+      }
+  }
+
+}));
+
+
 export function useData() {
-  // --- Main State ---
-  const [contracts, setContracts] = useState<Contract[]>([]);
-  const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
-  const [measurements, setMeasurements] = useState<Measurement[]>([]);
-  const [bulletins, setBulletins] = useState<MeasurementBulletin[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const { 
+    contracts, 
+    serviceOrders, 
+    measurements, 
+    bulletins, 
+    users, 
+    initialize, 
+    updateAndPersist,
+    importData
+  } = useDataStore();
+
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   // --- Initialization ---
   useEffect(() => {
-    // Initialize all data from localStorage or initial data files
-    setContracts(createStorageHook<Contract>('contractwise-contracts', initialContracts, DATA_VERSION));
-    setServiceOrders(createStorageHook<ServiceOrder>('contractwise-serviceOrders', initialServiceOrders, DATA_VERSION));
-    setMeasurements(createStorageHook<Measurement>('contractwise-measurements', initialMeasurements, DATA_VERSION));
-    setBulletins(createStorageHook<MeasurementBulletin>('contractwise-bulletins', initialBulletins, DATA_VERSION));
-    const allUsers = createStorageHook<User>('contractwise-users', initialUsers, DATA_VERSION)
-    setUsers(allUsers);
-    
-    // Set the initial current user
-    const storedUserId = localStorage.getItem('contractwise-currentUser');
-    const userToSet = allUsers.find(u => u.id === storedUserId) || allUsers.find(u => u.role === 'ADM') || allUsers[0];
-    setCurrentUser(userToSet);
-
+    initialize();
     setLoading(false);
-  }, []);
+  }, [initialize]);
   
-  // --- LocalStorage Updater ---
-  const updateLocalStorage = <T>(key: string, data: T[]) => {
-      try {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(key, JSON.stringify(data));
-        }
-      } catch (error) {
-        console.error(`Failed to save to localStorage for key ${key}`, error);
-      }
-  }
-  
+  useEffect(() => {
+     if (!loading && users.length > 0) {
+      const storedUserId = localStorage.getItem('contractwise-currentUser');
+      const userToSet = users.find(u => u.id === storedUserId) || users.find(u => u.role === 'ADM') || users[0];
+      setCurrentUser(userToSet);
+    }
+  }, [loading, users]);
+
   // --- User Management ---
   const setCurrentUserId = (userId: string) => {
     const user = users.find(u => u.id === userId);
@@ -91,74 +126,51 @@ export function useData() {
 
   const addUser = (newUser: User) => {
     const updated = [newUser, ...users];
-    setUsers(updated);
-    updateLocalStorage('contractwise-users', updated);
+    updateAndPersist('users', updated);
   };
   
   const updateUser = (updatedUser: User) => {
     const updated = users.map(u => u.id === updatedUser.id ? updatedUser : u);
-    setUsers(updated);
-    updateLocalStorage('contractwise-users', updated);
+    updateAndPersist('users', updated);
   };
 
   const deleteUser = (userId: string) => {
     const updated = users.filter(u => u.id !== userId);
-    setUsers(updated);
-    updateLocalStorage('contractwise-users', updated);
+    updateAndPersist('users', updated);
   };
-
 
   // --------- Contracts ---------
   const addContract = (newContract: Contract) => {
     const updated = [newContract, ...contracts];
-    setContracts(updated);
-    updateLocalStorage('contractwise-contracts', updated);
+    updateAndPersist('contracts', updated);
   };
   
   const updateContract = (updatedContract: Contract) => {
     const updated = contracts.map(c => c.id === updatedContract.id ? updatedContract : c);
-    setContracts(updated);
-    updateLocalStorage('contractwise-contracts', updated);
+    updateAndPersist('contracts', updated);
   };
 
   const getContractById = useCallback((id: string) => contracts.find(c => c.id === id), [contracts]);
 
   const deleteContract = (contractId: string) => {
-    // Find all related data first
     const osToDelete = serviceOrders.filter(so => so.contractId === contractId);
     const osIdsToDelete = new Set(osToDelete.map(os => os.id));
     
-    // Filter out all related data
-    const remainingContracts = contracts.filter(c => c.id !== contractId);
-    const remainingServiceOrders = serviceOrders.filter(so => so.contractId !== contractId);
-    const remainingMeasurements = measurements.filter(m => !osIdsToDelete.has(m.serviceOrderId));
-    const remainingBulletins = bulletins.filter(b => b.contractId !== contractId);
-
-    // Update state
-    setContracts(remainingContracts);
-    setServiceOrders(remainingServiceOrders);
-    setMeasurements(remainingMeasurements);
-    setBulletins(remainingBulletins);
-
-    // Update localStorage
-    updateLocalStorage('contractwise-contracts', remainingContracts);
-    updateLocalStorage('contractwise-serviceOrders', remainingServiceOrders);
-    updateLocalStorage('contractwise-measurements', remainingMeasurements);
-    updateLocalStorage('contractwise-bulletins', remainingBulletins);
+    updateAndPersist('contracts', contracts.filter(c => c.id !== contractId));
+    updateAndPersist('serviceOrders', serviceOrders.filter(so => so.contractId !== contractId));
+    updateAndPersist('measurements', measurements.filter(m => !osIdsToDelete.has(m.serviceOrderId)));
+    updateAndPersist('bulletins', bulletins.filter(b => b.contractId !== contractId));
   };
-
 
   // --------- Service Orders ---------
   const addServiceOrder = (newOrder: ServiceOrder) => {
       const updated = [newOrder, ...serviceOrders];
-      setServiceOrders(updated);
-      updateLocalStorage('contractwise-serviceOrders', updated);
+      updateAndPersist('serviceOrders', updated);
   };
 
   const updateServiceOrder = (updatedOrder: ServiceOrder) => {
       const updated = serviceOrders.map(so => so.id === updatedOrder.id ? updatedOrder : so);
-      setServiceOrders(updated);
-      updateLocalStorage('contractwise-serviceOrders', updated);
+      updateAndPersist('serviceOrders', updated);
   }
 
   const getServiceOrdersByContract = useCallback((contractId: string) => {
@@ -170,14 +182,12 @@ export function useData() {
   // --------- Measurements ---------
   const addMeasurement = (newMeasurement: Measurement) => {
       const updated = [...measurements, newMeasurement];
-      setMeasurements(updated);
-      updateLocalStorage('contractwise-measurements', updated);
+      updateAndPersist('measurements', updated);
   }
 
   const updateMeasurement = (updatedMeasurement: Measurement) => {
       const updated = measurements.map(m => m.id === updatedMeasurement.id ? updatedMeasurement : m);
-      setMeasurements(updated);
-      updateLocalStorage('contractwise-measurements', updated);
+      updateAndPersist('measurements', updated);
   }
   
   const getMeasurementsByContract = useCallback((contractId: string) => {
@@ -188,8 +198,7 @@ export function useData() {
   // --------- Bulletins ---------
    const addBulletin = (newBulletin: MeasurementBulletin) => {
     const updated = [newBulletin, ...bulletins];
-    setBulletins(updated);
-    updateLocalStorage('contractwise-bulletins', updated);
+    updateAndPersist('bulletins', updated);
   };
 
   const getBulletinsByContract = useCallback((contractId: string) => {
@@ -224,6 +233,12 @@ export function useData() {
     updateMeasurement,
     getMeasurementsByContract,
     addBulletin,
-    getBulletinsByContract
+    getBulletinsByContract,
+    importData,
+    // Expose Zustand's getState for the export function in the header
+    getState: useDataStore.getState,
   };
 }
+
+// Add static getState to useData hook for easier access from header
+useData.getState = useDataStore.getState;

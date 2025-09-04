@@ -10,7 +10,9 @@ import {
   Shield,
   Users,
   FileText,
-  TrendingUp
+  TrendingUp,
+  Upload,
+  Download,
 } from 'lucide-react';
 
 import {
@@ -27,14 +29,75 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useData } from '@/hooks/use-data';
+import { useRef } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Header() {
-  const { currentUser, users, setCurrentUserId } = useData();
+  const { currentUser, users, setCurrentUserId, importData } = useData();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isAdmin = currentUser?.role === 'ADM';
 
+  const handleExport = () => {
+    const data = {
+      users: users,
+      contracts: useData.getState().contracts,
+      serviceOrders: useData.getState().serviceOrders,
+      measurements: useData.getState().measurements,
+      bulletins: useData.getState().bulletins,
+    };
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
+      JSON.stringify(data, null, 2)
+    )}`;
+    const link = document.createElement("a");
+    link.href = jsonString;
+    link.download = "contractwise-data.json";
+    link.click();
+    toast({ title: 'Dados Exportados', description: 'O arquivo JSON foi salvo com sucesso.' });
+  };
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  }
+
+  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result;
+        if (typeof text !== 'string') {
+          throw new Error('Formato de arquivo inválido.');
+        }
+        const parsedData = JSON.parse(text);
+        importData(parsedData);
+        toast({ title: 'Dados Importados', description: 'Os dados foram carregados com sucesso.' });
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Erro na Importação', description: 'O arquivo JSON é inválido ou está corrompido.' });
+        console.error("Failed to import data:", error);
+      } finally {
+        // Reset file input to allow importing the same file again
+        if(fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+    };
+    reader.readAsText(file);
+  };
+
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept=".json"
+        onChange={handleFileImport}
+      />
       <div className="container flex h-14 max-w-screen-2xl items-center">
         <div className="mr-4 flex items-center gap-2">
           <Link href="/" className="flex items-center">
@@ -112,6 +175,17 @@ export default function Header() {
                   <span>Configurações</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+               <DropdownMenuSeparator />
+               <DropdownMenuGroup>
+                <DropdownMenuItem onClick={handleImportClick}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  <span>Importar Dados</span>
+                </DropdownMenuItem>
+                 <DropdownMenuItem onClick={handleExport}>
+                  <Download className="mr-2 h-4 w-4" />
+                  <span>Exportar Dados</span>
+                </DropdownMenuItem>
+               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem>
                 <LogOut className="mr-2 h-4 w-4" />
