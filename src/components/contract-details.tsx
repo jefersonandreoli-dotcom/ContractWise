@@ -24,6 +24,7 @@ import {
   Receipt,
   TrendingUp,
   Save,
+  BarChart,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -76,6 +77,7 @@ import { Checkbox } from './ui/checkbox';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { useData } from '@/hooks/use-data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { ContractScheduleChart } from './contract-schedule-chart';
 
 const serviceOrderStatusColors: Record<ServiceOrderStatus, string> = {
   Aberta: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -569,14 +571,32 @@ export default function ContractDetails({ contract: initialContract }: ContractD
         </div>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="details">
-          <TabsList className="grid w-full grid-cols-5">
+        <Tabs defaultValue="overview">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="details">Detalhes</TabsTrigger>
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
             <TabsTrigger value="measurements">Medições</TabsTrigger>
             <TabsTrigger value="schedule">Cronograma</TabsTrigger>
             <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
           </TabsList>
+
+          {/* Overview Tab */}
+           <TabsContent value="overview" className="pt-6">
+            <Card>
+              <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Desempenho Físico-Financeiro</CardTitle>
+                  <CardDescription>Comparativo visual entre os valores previstos e realizados ao longo do contrato.</CardDescription>
+              </CardHeader>
+              <CardContent className="pl-2 pr-6">
+                 <ContractScheduleChart 
+                    contract={contract} 
+                    bulletins={contractBulletins} 
+                    measurements={contractMeasurements} 
+                 />
+              </CardContent>
+            </Card>
+           </TabsContent>
           
           {/* Service Orders Tab */}
           <TabsContent value="service-orders" className="pt-6">
