@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Contract, ContractItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useData } from '@/hooks/use-data';
-import { UploadCloud, File, X, Trash2, Users } from 'lucide-react';
+import { UploadCloud, File, X, Trash2, Users, FileQuestion } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -51,6 +51,7 @@ const contractSchema = z.object({
   officialEmail: z.string().email('O email de comunicação é inválido.'),
   terms: z.string().optional(),
   section: z.string().min(1, 'A seção é obrigatória.'),
+  imsTemplateId: z.string().optional(),
 });
 
 type ContractFormValues = z.infer<typeof contractSchema>;
@@ -58,7 +59,7 @@ type ContractFormValues = z.infer<typeof contractSchema>;
 export default function NewContractPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addContract, contracts, users, currentUser } = useData();
+  const { addContract, contracts, users, currentUser, imsTemplates } = useData();
   const [items, setItems] = useState<ContractItem[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [selectedManagers, setSelectedManagers] = useState<string[]>([]);
@@ -79,6 +80,7 @@ export default function NewContractPage() {
       officialEmail: '',
       terms: '',
       section: currentUser?.role === 'Chefe de Serviço' ? currentUser.section : '',
+      imsTemplateId: imsTemplates[0]?.id || '',
     },
   });
 
@@ -173,6 +175,7 @@ export default function NewContractPage() {
       section: data.section,
       managerIds: selectedManagers,
       officialEmail: data.officialEmail,
+      imsTemplateId: data.imsTemplateId,
     };
 
     addContract(newContract);
@@ -325,6 +328,31 @@ export default function NewContractPage() {
               </div>
             </div>
             
+             <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><FileQuestion className="h-5 w-5"/> Modelo de IMS</CardTitle>
+                <CardDescription>Selecione o questionário padrão para avaliação de qualidade (IMS) deste contrato.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                 <Controller
+                  name="imsTemplateId"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <SelectTrigger id="imsTemplateId">
+                        <SelectValue placeholder="Selecione o modelo de IMS" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {imsTemplates.map(template => (
+                          <SelectItem key={template.id} value={template.id}>{template.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
              <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5"/> Gestores do Contrato</CardTitle>

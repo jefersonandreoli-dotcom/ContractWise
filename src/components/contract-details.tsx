@@ -27,6 +27,7 @@ import {
   Save,
   BarChart,
   Mail,
+  FileQuestion,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -101,6 +102,7 @@ const contractEditSchema = z.object({
   officialEmail: z.string().email('O email de comunicação é inválido.'),
   terms: z.string().optional(),
   section: z.string().min(1, 'A seção é obrigatória.'),
+  imsTemplateId: z.string().optional(),
 });
 
 type ContractEditFormValues = z.infer<typeof contractEditSchema>;
@@ -128,6 +130,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     updateContract,
     getContractById,
     imsReports,
+    imsTemplates,
   } = useData();
   
   // Use state to manage the contract details, so it can be updated after editing
@@ -166,6 +169,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       officialEmail: contract.officialEmail,
       terms: contract.terms || '',
       section: contract.section,
+      imsTemplateId: contract.imsTemplateId,
     },
   });
 
@@ -244,6 +248,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
         terms: data.terms || '',
         section: data.section,
         managerIds: selectedManagers,
+        imsTemplateId: data.imsTemplateId,
     };
 
     updateContract(updatedContract);
@@ -788,6 +793,25 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                             )} />
                                             {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
                                           </div>
+                                           <div className="md:col-span-2 space-y-2">
+                                              <Label htmlFor="imsTemplateId">Modelo de IMS</Label>
+                                              <Controller
+                                                name="imsTemplateId"
+                                                control={control}
+                                                render={({ field }) => (
+                                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <SelectTrigger id="imsTemplateId">
+                                                      <SelectValue placeholder="Selecione o modelo de IMS" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                      {imsTemplates.map(template => (
+                                                        <SelectItem key={template.id} value={template.id}>{template.name}</SelectItem>
+                                                      ))}
+                                                    </SelectContent>
+                                                  </Select>
+                                                )}
+                                              />
+                                            </div>
                                           <div className="md:col-span-2 space-y-2">
                                             <Label htmlFor="terms">Termos e Condições</Label>
                                             <Controller name="terms" control={control} render={({ field }) => (<Textarea id="terms" placeholder="Descreva os termos..." {...field} />)} />
@@ -896,6 +920,13 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                 </div>
                             </div>
                           )}
+                          <div className="flex items-start gap-2">
+                              <FileQuestion className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Modelo de IMS</p>
+                                  <p className="font-medium">{imsTemplates.find(t => t.id === contract.imsTemplateId)?.name || 'Nenhum'}</p>
+                              </div>
+                          </div>
                       </CardContent>
                     </Card>
                      <Card>

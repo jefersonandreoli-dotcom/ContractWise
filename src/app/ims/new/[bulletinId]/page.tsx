@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, CheckCircle, FileText, Star } from 'lucide-react';
-import { MeasurementBulletin, Contract, IMSReport } from '@/lib/types';
+import { ArrowLeft, CheckCircle, FileText, Star, AlertTriangle } from 'lucide-react';
+import { MeasurementBulletin, Contract, IMSReport, IMSQuestion } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 
@@ -19,7 +19,7 @@ export default function NewIMSPage() {
   const { toast } = useToast();
   const {
     loading,
-    imsQuestions,
+    getImsTemplateById,
     getBulletinById,
     getContractById,
     addImsReport,
@@ -27,6 +27,7 @@ export default function NewIMSPage() {
 
   const [bulletin, setBulletin] = useState<MeasurementBulletin | null | undefined>(undefined);
   const [contract, setContract] = useState<Contract | null | undefined>(undefined);
+  const [imsQuestions, setImsQuestions] = useState<IMSQuestion[]>([]);
   const [scores, setScores] = useState<Record<string, number | null>>({});
 
   useEffect(() => {
@@ -36,18 +37,24 @@ export default function NewIMSPage() {
       if (foundBulletin) {
         const foundContract = getContractById(foundBulletin.contractId);
         setContract(foundContract);
+        if (foundContract) {
+            const template = getImsTemplateById(foundContract.imsTemplateId);
+            setImsQuestions(template?.questions || []);
+        }
       } else {
         setContract(null);
       }
     }
-  }, [loading, params.bulletinId, getBulletinById, getContractById]);
+  }, [loading, params.bulletinId, getBulletinById, getContractById, getImsTemplateById]);
   
   useEffect(() => {
-    const initialScores: Record<string, null> = {};
-    imsQuestions.forEach(q => {
-        initialScores[q.id] = null;
-    });
-    setScores(initialScores);
+    if(imsQuestions.length > 0) {
+        const initialScores: Record<string, null> = {};
+        imsQuestions.forEach(q => {
+            initialScores[q.id] = null;
+        });
+        setScores(initialScores);
+    }
   }, [imsQuestions])
   
   const handleScoreChange = (questionId: string, value: string) => {
@@ -99,6 +106,36 @@ export default function NewIMSPage() {
   
   if (!bulletin || !contract) {
     notFound();
+  }
+
+  if (imsQuestions.length === 0) {
+     return (
+       <div className="container mx-auto py-10 space-y-4">
+          <Button asChild variant="outline">
+            <Link href={`/contracts/${contract.id}`}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Voltar para o Contrato
+            </Link>
+          </Button>
+          <Card className="text-center py-10">
+            <CardHeader>
+                <CardTitle className="flex justify-center items-center gap-2"><AlertTriangle className="h-6 w-6 text-yellow-500"/> Modelo de IMS não encontrado</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground">
+                    Nenhum modelo de Instrumento de Medição de Serviço (IMS) foi associado a este contrato.
+                    <br />
+                    Por favor, edite o contrato para selecionar um modelo de IMS.
+                </p>
+                 <Button asChild className="mt-4">
+                    <Link href={`/contracts/${contract.id}`}>
+                      Ir para Detalhes do Contrato
+                    </Link>
+                </Button>
+            </CardContent>
+          </Card>
+      </div>
+     )
   }
 
 

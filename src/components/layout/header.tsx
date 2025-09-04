@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Upload,
   Download,
+  FileQuestion,
 } from 'lucide-react';
 
 import {
@@ -41,11 +42,13 @@ export default function Header() {
 
   const handleExport = () => {
     const data = {
-      users: users,
+      users: useData.getState().users,
       contracts: useData.getState().contracts,
       serviceOrders: useData.getState().serviceOrders,
       measurements: useData.getState().measurements,
       bulletins: useData.getState().bulletins,
+      imsReports: useData.getState().imsReports,
+      imsTemplates: useData.getState().imsTemplates,
     };
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
       JSON.stringify(data, null, 2)
@@ -116,11 +119,18 @@ export default function Header() {
              </Button>
           </Link>
           {isAdmin && (
+            <>
              <Link href="/team" className="flex items-center">
                <Button variant="ghost" size="icon" aria-label="Gestão de Colaboradores">
                   <Users className="h-5 w-5" />
                </Button>
+             </Link>
+             <Link href="/ims/templates" className="flex items-center">
+               <Button variant="ghost" size="icon" aria-label="Modelos de IMS">
+                  <FileQuestion className="h-5 w-5" />
+               </Button>
             </Link>
+            </>
           )}
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">

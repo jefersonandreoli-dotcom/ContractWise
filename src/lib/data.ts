@@ -1,4 +1,4 @@
-import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User, IMSReport } from './types';
+import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User, IMSReport, ImsTemplate } from './types';
 
 // --- USERS ---
 export const users: User[] = [
@@ -9,6 +9,31 @@ export const users: User[] = [
   { id: 'user-5', name: 'Daniela Souza (Gestora)', email: 'daniela.souza@corp.com', role: 'Gestor', avatarUrl: 'https://i.pravatar.cc/150?u=user-5' },
   { id: 'user-6', name: 'Eduardo Reis (Gestor)', email: 'eduardo.reis@corp.com', role: 'Gestor', avatarUrl: 'https://i.pravatar.cc/150?u=user-6' },
 ];
+
+// --- IMS TEMPLATES ---
+export const imsTemplates: ImsTemplate[] = [
+  {
+    id: 'IMS-TPL-001',
+    name: 'Padrão de Obras',
+    questions: [
+      { id: 'Q1', text: 'Os serviços foram executados dentro do prazo acordado?' },
+      { id: 'Q2', text: 'A qualidade dos materiais empregados atendeu às especificações?' },
+      { id: 'Q3', text: 'A equipe demonstrou organização e limpeza no local de trabalho?' },
+      { id: 'Q4', text: 'A comunicação com a equipe de fiscalização foi clara e eficiente?' },
+      { id: 'Q5', text: 'As normas de segurança do trabalho foram devidamente seguidas?' },
+    ],
+  },
+  {
+    id: 'IMS-TPL-002',
+    name: 'Serviços de TI',
+    questions: [
+      { id: 'TI1', text: 'O SLA de atendimento foi cumprido?' },
+      { id: 'TI2', text: 'A solução implementada atende aos requisitos funcionais?' },
+      { id: 'TI3', text: 'A documentação técnica foi entregue e está adequada?' },
+    ],
+  }
+];
+
 
 // --- CONTRACTS ---
 export const contracts: Contract[] = [
@@ -26,6 +51,7 @@ export const contracts: Contract[] = [
     section: 'Engenharia Civil',
     managerIds: ['user-4', 'user-5'],
     officialEmail: 'contato@alpha.com',
+    imsTemplateId: 'IMS-TPL-001',
     items: [
       { id: "1.1", name: "Fundações - Sapatas", unit: "m³", quantity: 150, materialCost: 350, laborCost: 150 },
       { id: "1.2", name: "Estrutura de Concreto Armado", unit: "m³", quantity: 400, materialCost: 450, laborCost: 200 },
@@ -52,6 +78,7 @@ export const contracts: Contract[] = [
     section: 'Engenharia Elétrica',
     managerIds: ['user-6'],
     officialEmail: 'financeiro@beta.com',
+    imsTemplateId: 'IMS-TPL-001',
     items: [
        { id: "3.1", name: "Distribuição de Força e Luz", unit: "m", quantity: 5000, materialCost: 25, laborCost: 15 },
        { id: "3.2", name: "Montagem de Quadros Elétricos", unit: "un", quantity: 10, materialCost: 8000, laborCost: 2500 },
@@ -77,6 +104,7 @@ export const contracts: Contract[] = [
     section: 'Engenharia Elétrica',
     managerIds: ['user-6'],
     officialEmail: 'operacoes@gama.com',
+    imsTemplateId: 'IMS-TPL-001',
     items: [
        { id: "4.1", name: "Limpeza de Filtros", unit: "un", quantity: 200, materialCost: 5, laborCost: 25 },
        { id: "4.2", name: "Recarga de Gás", unit: "kg", quantity: 50, materialCost: 150, laborCost: 50 },
@@ -107,13 +135,5 @@ export const bulletins: MeasurementBulletin[] = [
     { id: 'BM-1709251200', name: 'Medição Fevereiro/24 - Estrutura', contractId: 'CON-001', serviceOrderIds: ['OS-002'], createdAt: '2024-02-29' }
 ];
 
-// --- IMS ---
-export const imsQuestions = [
-    { id: 'Q1', text: 'Os serviços foram executados dentro do prazo acordado?' },
-    { id: 'Q2', text: 'A qualidade dos materiais empregados atendeu às especificações?' },
-    { id: 'Q3', text: 'A equipe demonstrou organização e limpeza no local de trabalho?' },
-    { id: 'Q4', text: 'A comunicação com a equipe de fiscalização foi clara e eficiente?' },
-    { id: 'Q5', text: 'As normas de segurança do trabalho foram devidamente seguidas?' },
-];
 
 export const imsReports: IMSReport[] = [];

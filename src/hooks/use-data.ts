@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User, IMSReport } from '@/lib/types';
+import { Contract, ServiceOrder, Measurement, MeasurementBulletin, User, IMSReport, ImsTemplate, IMSQuestion } from '@/lib/types';
 import { 
   contracts as initialContracts,
   serviceOrders as initialServiceOrders,
@@ -9,7 +9,7 @@ import {
   bulletins as initialBulletins,
   users as initialUsers,
   imsReports as initialImsReports,
-  imsQuestions as ImsQuestionsData,
+  imsTemplates as initialImsTemplates,
 } from '@/lib/data';
 import { create } from 'zustand';
 import { useToast } from './use-toast';
@@ -41,7 +41,7 @@ const getInitialState = <T>(key: string, initialData: T[], version?: number): T[
   return initialData;
 };
 
-const DATA_VERSION = 2; // Increment this to force-reset data on next load
+const DATA_VERSION = 3; // Increment this to force-reset data on next load
 
 // --- Zustand Store ---
 // We use Zustand to allow components like the Header to access state-updating functions
@@ -53,6 +53,7 @@ const useDataStore = create<any>((set: any, get: any) => ({
   bulletins: [],
   users: [],
   imsReports: [],
+  imsTemplates: [],
   
   initialize: () => {
     set({
@@ -62,6 +63,7 @@ const useDataStore = create<any>((set: any, get: any) => ({
       bulletins: getInitialState<MeasurementBulletin>('contractwise-bulletins', initialBulletins, DATA_VERSION),
       users: getInitialState<User>('contractwise-users', initialUsers, DATA_VERSION),
       imsReports: getInitialState<IMSReport>('contractwise-imsReports', initialImsReports, DATA_VERSION),
+      imsTemplates: getInitialState<ImsTemplate>('contractwise-imsTemplates', initialImsTemplates, DATA_VERSION),
     });
   },
 
@@ -85,6 +87,7 @@ const useDataStore = create<any>((set: any, get: any) => ({
           get().updateAndPersist('measurements', data.measurements);
           get().updateAndPersist('bulletins', data.bulletins);
           get().updateAndPersist('imsReports', data.imsReports || []);
+          get().updateAndPersist('imsTemplates', data.imsTemplates || []);
           // Force a reload to ensure all components refresh with the new data
           window.location.reload();
       } else {
@@ -111,6 +114,7 @@ export function useData() {
     bulletins, 
     users, 
     imsReports,
+    imsTemplates,
     initialize, 
     updateAndPersist,
     importData
@@ -273,12 +277,36 @@ export function useData() {
 
 
   // --------- IMS ---------
-  const imsQuestions = ImsQuestionsData;
+  const getImsTemplateById = useCallback((id?: string) => imsTemplates.find(t => t.id === id), [imsTemplates]);
 
   const addImsReport = (newReport: IMSReport) => {
     const updated = [newReport, ...imsReports];
     updateAndPersist('imsReports', updated);
   }
+
+  const addImsTemplate = (newTemplate: ImsTemplate) => {
+      const updated = [newTemplate, ...imsTemplates];
+      updateAndPersist('imsTemplates', updated);
+  };
+  
+  const updateImsTemplate = (updatedTemplate: ImsTemplate) => {
+      const updated = imsTemplates.map(t => t.id === updatedTemplate.id ? updatedTemplate : t);
+      updateAndPersist('imsTemplates', updated);
+  };
+
+  const deleteImsTemplate = (templateId: string) => {
+      const updated = imsTemplates.filter(t => t.id !== templateId);
+      updateAndPersist('imsTemplates', updated);
+      // Also update contracts that might have been using this template
+      const updatedContracts = contracts.map(c => {
+          if (c.imsTemplateId === templateId) {
+              return { ...c, imsTemplateId: undefined };
+          }
+          return c;
+      });
+      updateAndPersist('contracts', updatedContracts);
+  };
+
 
   return {
     // State
@@ -288,7 +316,7 @@ export function useData() {
     bulletins,
     users,
     imsReports,
-    imsQuestions,
+    imsTemplates,
     currentUser,
     loading,
 
@@ -313,6 +341,10 @@ export function useData() {
     getBulletinById,
     addImsReport,
     importData,
+    getImsTemplateById,
+    addImsTemplate,
+    updateImsTemplate,
+    deleteImsTemplate,
     // Expose Zustand's getState for the export function in the header
     getState: useDataStore.getState,
   };

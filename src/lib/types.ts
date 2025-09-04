@@ -34,6 +34,7 @@ export interface Contract {
   managerIds: string[];
   schedule?: FinancialScheduleItem[];
   officialEmail: string;
+  imsTemplateId?: string;
 }
 
 export interface Measurement {
@@ -79,6 +80,12 @@ export interface User {
 export interface IMSQuestion {
   id: string;
   text: string;
+}
+
+export interface ImsTemplate {
+  id: string;
+  name: string;
+  questions: IMSQuestion[];
 }
 
 export interface IMSReport {
