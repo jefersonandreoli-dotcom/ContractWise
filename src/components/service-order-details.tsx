@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import { Contract, Measurement, ServiceOrder } from '@/lib/types';
 import {
   Table,
@@ -15,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { FilePlus, Package, BarChart, Save, DollarSign } from 'lucide-react';
+import { FilePlus, Package, BarChart, Save, DollarSign, ArrowLeft } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { cn } from '@/lib/utils';
 import { useData } from '@/hooks/use-data';
@@ -267,7 +268,13 @@ export default function ServiceOrderDetails({
                               </TableBody>
                           </Table>
                       </CardContent>
-                      <div className="flex justify-end p-6 pt-0">
+                      <div className="flex justify-between items-center p-6 pt-0">
+                          <Button asChild variant="outline">
+                            <Link href={`/contracts/${contract.id}`}>
+                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                Voltar para o Contrato
+                            </Link>
+                          </Button>
                           <Button onClick={handleSaveMeasurements}>
                               <Save className="mr-2 h-4 w-4" /> Salvar Medições para esta OS
                           </Button>
