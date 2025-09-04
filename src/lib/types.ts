@@ -1,5 +1,11 @@
 export type ContractStatus = 'Ativo' | 'Inativo';
 
+export interface FinancialScheduleItem {
+  year: number;
+  month: number; // 1-12
+  predictedValue: number;
+}
+
 export interface ContractItem {
   id: string; // From "Numero do Item"
   name: string; // "Descrição"
@@ -26,6 +32,7 @@ export interface Contract {
   items: ContractItem[];
   section: string;
   managerIds: string[];
+  schedule?: FinancialScheduleItem[];
 }
 
 export interface Measurement {
@@ -54,6 +61,7 @@ export interface MeasurementBulletin {
   name: string;
   contractId: string;
   serviceOrderIds: string[];
+  createdAt: string;
 }
 
 export type UserRole = 'ADM' | 'Chefe de Serviço' | 'Gestor';

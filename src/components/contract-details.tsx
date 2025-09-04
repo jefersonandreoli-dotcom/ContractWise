@@ -22,12 +22,14 @@ import {
   Hash,
   Wallet,
   Receipt,
+  TrendingUp,
+  Save,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem } from '@/lib/types';
+import { Contract, Measurement, ServiceOrder, ServiceOrderStatus, ContractStatus, MeasurementBulletin, ContractItem, FinancialScheduleItem } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -138,6 +140,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
   const [isNewBulletinDialogOpen, setNewBulletinDialogOpen] = useState(false);
   const [selectedOsForBulletin, setSelectedOsForBulletin] = useState<Record<string, boolean>>({});
   const [selectedManagers, setSelectedManagers] = useState<string[]>(contract.managerIds);
+  const [pendingSchedule, setPendingSchedule] = useState<Record<string, number>>({});
 
   const { control, handleSubmit, register, formState: { errors } } = useForm<ContractEditFormValues>({
     resolver: zodResolver(contractEditSchema),
@@ -148,7 +151,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       sei: contract.sei,
       startDate: contract.startDate,
       endDate: contract.endDate,
-      terms: contract.terms,
+      terms: contract.terms || '',
       section: contract.section,
     },
   });
@@ -297,6 +300,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       contractId: contract.id,
       name,
       serviceOrderIds: selectedIds,
+      createdAt: new Date().toISOString(),
     };
 
     addBulletin(newBulletin);
@@ -448,6 +452,89 @@ export default function ContractDetails({ contract: initialContract }: ContractD
 
     return { totalBilled, availableBalance };
   }, [contract, contractBulletins, contractMeasurements]);
+  
+  // --- SCHEDULE LOGIC ---
+  
+  useEffect(() => {
+    // Initialize pending schedule from contract data
+    const initialSchedule: Record<string, number> = {};
+    contract.schedule?.forEach(item => {
+        const key = `${item.year}-${item.month}`;
+        initialSchedule[key] = item.predictedValue;
+    });
+    setPendingSchedule(initialSchedule);
+}, [contract.schedule]);
+
+
+  const handleScheduleChange = (year: number, month: number, value: string) => {
+    const key = `${year}-${month}`;
+    const numericValue = parseFloat(value) || 0;
+    setPendingSchedule(prev => ({
+        ...prev,
+        [key]: numericValue,
+    }));
+  };
+
+  const handleSaveSchedule = () => {
+    const newSchedule: FinancialScheduleItem[] = Object.entries(pendingSchedule).map(([key, predictedValue]) => {
+        const [year, month] = key.split('-').map(Number);
+        return { year, month, predictedValue };
+    });
+
+    updateContract({ ...contract, schedule: newSchedule });
+
+    toast({
+        title: "Cronograma Salvo",
+        description: "As previsões financeiras foram atualizadas com sucesso.",
+    });
+  };
+  
+  const getMonthlyBreakdown = () => {
+      const breakdown: { year: number; month: number; predicted: number; performed: number; deviation: number }[] = [];
+      const start = new Date(contract.startDate + 'T00:00:00Z'); // Ensure UTC
+      const end = new Date(contract.endDate + 'T00:00:00Z'); // Ensure UTC
+  
+      let current = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
+  
+      while (current <= end) {
+          const year = current.getUTCFullYear();
+          const month = current.getUTCMonth() + 1; // 1-12
+  
+          // Get Predicted Value
+          const scheduleItem = contract.schedule?.find(s => s.year === year && s.month === month);
+          const predicted = scheduleItem?.predictedValue || 0;
+  
+          // Get Performed Value
+          const performed = contractBulletins.reduce((sum, bulletin) => {
+              const bulletinDate = new Date(bulletin.createdAt);
+              if (bulletinDate.getUTCFullYear() === year && (bulletinDate.getUTCMonth() + 1) === month) {
+                  const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+                  const bulletinValue = bulletinMeasurements.reduce((mSum, m) => {
+                      const item = contract.items.find(i => i.id === m.contractItemId);
+                      const price = item ? item.materialCost + item.laborCost : 0;
+                      return mSum + (m.measuredValue * price);
+                  }, 0);
+                  return sum + bulletinValue;
+              }
+              return sum;
+          }, 0);
+  
+          breakdown.push({
+              year,
+              month,
+              predicted,
+              performed,
+              deviation: performed - predicted,
+          });
+  
+          // Move to the next month
+          current.setUTCMonth(current.getUTCMonth() + 1);
+      }
+      return breakdown;
+  };
+
+  const monthlyBreakdown = useMemo(getMonthlyBreakdown, [contract.startDate, contract.endDate, contract.schedule, contractBulletins, contractMeasurements]);
+  const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 
   return (
@@ -465,10 +552,11 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="details">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="details">Detalhes</TabsTrigger>
             <TabsTrigger value="service-orders">Ordens de Serviço</TabsTrigger>
             <TabsTrigger value="measurements">Medições</TabsTrigger>
+            <TabsTrigger value="schedule">Cronograma</TabsTrigger>
             <TabsTrigger value="contract-items">Itens do Contrato</TabsTrigger>
           </TabsList>
           
@@ -841,6 +929,64 @@ export default function ContractDetails({ contract: initialContract }: ContractD
               </CardContent>
             </Card>
           </TabsContent>
+
+           {/* Schedule Tab */}
+           <TabsContent value="schedule" className="pt-6">
+             <Card>
+               <CardHeader>
+                 <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5" /> Cronograma Físico-Financeiro</CardTitle>
+                      <CardDescription>Compare os valores previstos com os realizados mensalmente.</CardDescription>
+                    </div>
+                    {isAdmin && (
+                        <Button size="sm" onClick={handleSaveSchedule}>
+                            <Save className="mr-2 h-4 w-4"/> Salvar Previsões
+                        </Button>
+                    )}
+                 </div>
+               </CardHeader>
+               <CardContent>
+                 <Table>
+                   <TableHeader>
+                     <TableRow>
+                       <TableHead className="w-[200px]">Mês/Ano</TableHead>
+                       <TableHead className="text-right">Previsão (R$)</TableHead>
+                       <TableHead className="text-right">Realizado (R$)</TableHead>
+                       <TableHead className="text-right">Desvio (R$)</TableHead>
+                     </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                     {monthlyBreakdown.map(({ year, month, predicted, performed, deviation }) => {
+                       const key = `${year}-${month}`;
+                       const isFuture = new Date(year, month - 1) > new Date();
+
+                       return (
+                         <TableRow key={key}>
+                           <TableCell className="font-medium">{monthNames[month - 1]} de {year}</TableCell>
+                           <TableCell className="text-right">
+                             <Input
+                               type="number"
+                               className="text-right"
+                               placeholder="0.00"
+                               disabled={!isAdmin}
+                               value={pendingSchedule[key] ?? ''}
+                               onChange={(e) => handleScheduleChange(year, month, e.target.value)}
+                             />
+                           </TableCell>
+                           <TableCell className="text-right">{formatCurrency(performed)}</TableCell>
+                           <TableCell className={`text-right font-semibold ${deviation < 0 && performed > 0 ? 'text-red-500' : deviation > 0 ? 'text-green-600' : ''}`}>
+                             {formatCurrency(deviation)}
+                           </TableCell>
+                         </TableRow>
+                       );
+                     })}
+                   </TableBody>
+                 </Table>
+               </CardContent>
+             </Card>
+           </TabsContent>
+
 
           {/* Measurements Tab */}
           <TabsContent value="measurements" className="pt-6">

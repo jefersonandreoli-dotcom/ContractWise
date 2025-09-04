@@ -30,6 +30,10 @@ export const contracts: Contract[] = [
       { id: "1.2", name: "Estrutura de Concreto Armado", unit: "m³", quantity: 400, materialCost: 450, laborCost: 200 },
       { id: "2.1", name: "Alvenaria Estrutural", unit: "m²", quantity: 2500, materialCost: 50, laborCost: 35 },
     ],
+    schedule: [
+      { year: 2024, month: 1, predictedValue: 100000 },
+      { year: 2024, month: 2, predictedValue: 120000 },
+    ]
   },
   {
     id: 'CON-002',
@@ -85,5 +89,5 @@ export const measurements: Measurement[] = [
 
 // --- BULLETINS ---
 export const bulletins: MeasurementBulletin[] = [
-    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'] }
+    { id: 'BM-1706834199', name: 'Medição Janeiro/24 - Fundações', contractId: 'CON-001', serviceOrderIds: ['OS-001'], createdAt: '2024-01-31' }
 ];
