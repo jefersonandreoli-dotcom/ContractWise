@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -59,7 +59,7 @@ type ContractFormValues = z.infer<typeof contractSchema>;
 export default function NewContractPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addContract, contracts, users, currentUser, imsTemplates } = useData();
+  const { addContract, contracts, users, currentUser, imsTemplates, loading } = useData();
   const [items, setItems] = useState<ContractItem[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [selectedManagers, setSelectedManagers] = useState<string[]>([]);
@@ -68,6 +68,7 @@ export default function NewContractPage() {
     control,
     handleSubmit,
     formState: { errors },
+    reset,
   } = useForm<ContractFormValues>({
     resolver: zodResolver(contractSchema),
     defaultValues: {
@@ -79,10 +80,20 @@ export default function NewContractPage() {
       endDate: '',
       officialEmail: '',
       terms: '',
-      section: currentUser?.role === 'Chefe de Serviço' ? currentUser.section : '',
-      imsTemplateId: imsTemplates[0]?.id || '',
+      section: '',
+      imsTemplateId: '',
     },
   });
+
+  useEffect(() => {
+    if (!loading && currentUser) {
+      reset({
+        section: currentUser.role === 'Chefe de Serviço' ? currentUser.section : '',
+        imsTemplateId: imsTemplates.length > 0 ? imsTemplates[0].id : '',
+      });
+    }
+  }, [loading, currentUser, imsTemplates, reset]);
+
 
   const handleFileUpload = (file: File) => {
     setFileName(file.name);
@@ -197,7 +208,7 @@ export default function NewContractPage() {
   const availableSections = Array.from(new Set(users.filter(u => u.role === 'Chefe de Serviço').map(u => u.section)));
   const availableManagers = users.filter(u => u.role === 'Gestor');
 
-  if (!currentUser || ['Gestor'].includes(currentUser.role)) {
+  if (loading || !currentUser || ['Gestor'].includes(currentUser.role)) {
     return (
       <div className="container mx-auto py-10">
         <Card>
@@ -286,7 +297,7 @@ export default function NewContractPage() {
                   name="section"
                   control={control}
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={currentUser.role === 'Chefe de Serviço'}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={currentUser.role === 'Chefe de Serviço'}>
                       <SelectTrigger id="section">
                         <SelectValue placeholder="Selecione a seção" />
                       </SelectTrigger>
@@ -338,7 +349,7 @@ export default function NewContractPage() {
                   name="imsTemplateId"
                   control={control}
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger id="imsTemplateId">
                         <SelectValue placeholder="Selecione o modelo de IMS" />
                       </SelectTrigger>
