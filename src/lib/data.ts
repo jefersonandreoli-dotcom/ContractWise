@@ -25,6 +25,7 @@ export const contracts: Contract[] = [
     terms: 'Pagamento em 12 parcelas mensais. Multa de 2% por atraso.',
     section: 'Engenharia Civil',
     managerIds: ['user-4', 'user-5'],
+    officialEmail: 'contato@alpha.com',
     items: [
       { id: "1.1", name: "Fundações - Sapatas", unit: "m³", quantity: 150, materialCost: 350, laborCost: 150 },
       { id: "1.2", name: "Estrutura de Concreto Armado", unit: "m³", quantity: 400, materialCost: 450, laborCost: 200 },
@@ -50,6 +51,7 @@ export const contracts: Contract[] = [
     terms: 'Sinal de 30% e o restante na conclusão.',
     section: 'Engenharia Elétrica',
     managerIds: ['user-6'],
+    officialEmail: 'financeiro@beta.com',
     items: [
        { id: "3.1", name: "Distribuição de Força e Luz", unit: "m", quantity: 5000, materialCost: 25, laborCost: 15 },
        { id: "3.2", name: "Montagem de Quadros Elétricos", unit: "un", quantity: 10, materialCost: 8000, laborCost: 2500 },
@@ -74,6 +76,7 @@ export const contracts: Contract[] = [
     terms: 'Contrato anual com pagamentos mensais.',
     section: 'Engenharia Elétrica',
     managerIds: ['user-6'],
+    officialEmail: 'operacoes@gama.com',
     items: [
        { id: "4.1", name: "Limpeza de Filtros", unit: "un", quantity: 200, materialCost: 5, laborCost: 25 },
        { id: "4.2", name: "Recarga de Gás", unit: "kg", quantity: 50, materialCost: 150, laborCost: 50 },

@@ -33,6 +33,7 @@ export interface Contract {
   section: string;
   managerIds: string[];
   schedule?: FinancialScheduleItem[];
+  officialEmail: string;
 }
 
 export interface Measurement {

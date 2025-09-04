@@ -25,6 +25,7 @@ import {
   TrendingUp,
   Save,
   BarChart,
+  Mail,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -96,6 +97,7 @@ const contractEditSchema = z.object({
   sei: z.string().min(1, 'O Nº SEI é obrigatório.'),
   startDate: z.string().min(1, 'A data de início é obrigatória.'),
   endDate: z.string().min(1, 'A data de fim é obrigatória.'),
+  officialEmail: z.string().email('O email de comunicação é inválido.'),
   terms: z.string().optional(),
   section: z.string().min(1, 'A seção é obrigatória.'),
 });
@@ -155,6 +157,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       sei: contract.sei,
       startDate: contract.startDate,
       endDate: contract.endDate,
+      officialEmail: contract.officialEmail,
       terms: contract.terms || '',
       section: contract.section,
     },
@@ -200,10 +203,6 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     };
     addServiceOrder(newServiceOrder);
     setNewOsDialogOpen(false);
-    toast({
-      title: 'Ordem de Serviço Criada',
-      description: `A OS "${newServiceOrder.title}" foi criada com sucesso.`,
-    });
   };
 
   const handleEditServiceOrder = (event: React.FormEvent<HTMLFormElement>) => {
@@ -235,6 +234,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
         sei: data.sei,
         startDate: data.startDate,
         endDate: data.endDate,
+        officialEmail: data.officialEmail,
         terms: data.terms || '',
         section: data.section,
         managerIds: selectedManagers,
@@ -752,6 +752,11 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                             <Controller name="endDate" control={control} render={({ field }) => <Input id="endDate" type="date" {...field} />} />
                                             {errors.endDate && <p className="text-sm text-destructive">{errors.endDate.message}</p>}
                                           </div>
+                                           <div className="space-y-2">
+                                                <Label htmlFor="officialEmail">Email de Comunicação Oficial</Label>
+                                                <Controller name="officialEmail" control={control} render={({ field }) => <Input id="officialEmail" type="email" {...field} />} />
+                                                {errors.officialEmail && <p className="text-sm text-destructive">{errors.officialEmail.message}</p>}
+                                           </div>
                                           <div className="space-y-2">
                                             <Label htmlFor="section">Seção Responsável</Label>
                                             <Controller name="section" control={control} render={({ field }) => (
@@ -846,6 +851,13 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                               <div>
                                   <p className="text-muted-foreground">Valor do Contrato</p>
                                   <p className="font-medium">{formatCurrency(contract.value)}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-2">
+                              <Mail className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                  <p className="text-muted-foreground">Email de Comunicação</p>
+                                  <p className="font-medium">{contract.officialEmail}</p>
                               </div>
                           </div>
                           {isAdmin && (

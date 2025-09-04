@@ -10,6 +10,7 @@ import {
   users as initialUsers,
 } from '@/lib/data';
 import { create } from 'zustand';
+import { useToast } from './use-toast';
 
 // --- Generic LocalStorage Initializer ---
 const getInitialState = <T>(key: string, initialData: T[], version?: number): T[] => {
@@ -97,6 +98,8 @@ export function useData() {
     updateAndPersist,
     importData
   } = useDataStore();
+  
+  const { toast } = useToast();
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -166,6 +169,21 @@ export function useData() {
   const addServiceOrder = (newOrder: ServiceOrder) => {
       const updated = [newOrder, ...serviceOrders];
       updateAndPersist('serviceOrders', updated);
+
+      // Simulate sending email
+      const contract = getContractById(newOrder.contractId);
+      if (contract) {
+        const managerEmails = contract.managerIds
+            .map(id => users.find(u => u.id === id)?.email)
+            .filter(Boolean);
+        
+        const allEmails = [contract.officialEmail, ...managerEmails];
+
+        toast({
+          title: 'Ordem de Serviço Criada',
+          description: `Email de notificação enviado para: ${allEmails.join(', ')}`,
+        });
+      }
   };
 
   const updateServiceOrder = (updatedOrder: ServiceOrder) => {

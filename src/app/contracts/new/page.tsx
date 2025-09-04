@@ -48,6 +48,7 @@ const contractSchema = z.object({
   sei: z.string().min(1, 'O Nº SEI é obrigatório.'),
   startDate: z.string().min(1, 'A data de início é obrigatória.'),
   endDate: z.string().min(1, 'A data de fim é obrigatória.'),
+  officialEmail: z.string().email('O email de comunicação é inválido.'),
   terms: z.string().optional(),
   section: z.string().min(1, 'A seção é obrigatória.'),
 });
@@ -75,6 +76,7 @@ export default function NewContractPage() {
       sei: '',
       startDate: '',
       endDate: '',
+      officialEmail: '',
       terms: '',
       section: currentUser?.role === 'Chefe de Serviço' ? currentUser.section : '',
     },
@@ -170,6 +172,7 @@ export default function NewContractPage() {
       items: items,
       section: data.section,
       managerIds: selectedManagers,
+      officialEmail: data.officialEmail,
     };
 
     addContract(newContract);
@@ -294,7 +297,16 @@ export default function NewContractPage() {
                 />
                 {errors.section && <p className="text-sm text-destructive">{errors.section.message}</p>}
               </div>
-              <div></div>
+
+               <div className="space-y-2">
+                <Label htmlFor="officialEmail">Email de Comunicação Oficial</Label>
+                <Controller
+                  name="officialEmail"
+                  control={control}
+                  render={({ field }) => <Input id="officialEmail" type="email" placeholder="comunicacao@cliente.com" {...field} />}
+                />
+                {errors.officialEmail && <p className="text-sm text-destructive">{errors.officialEmail.message}</p>}
+              </div>
 
 
               <div className="md:col-span-2 space-y-2">
