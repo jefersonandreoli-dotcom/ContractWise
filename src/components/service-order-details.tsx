@@ -110,8 +110,8 @@ export default function ServiceOrderDetails({
       
       const existingMeasurement = osMeasurements.find(m => m.contractItemId === itemId);
 
-      if (measuredValue <= 0 && !existingMeasurement) {
-        return; // Skip if no value is entered and there was no previous measurement
+      if (measuredValue <= 0) {
+        return; // Skip if no value is entered.
       }
 
       // Available balance for this item, including what was previously measured IN THIS OS
@@ -157,9 +157,8 @@ export default function ServiceOrderDetails({
       });
     } else {
        toast({
-        variant: 'destructive',
         title: 'Nenhuma Alteração',
-        description: `Nenhum valor foi alterado.`,
+        description: `Nenhum valor foi alterado ou todos os valores inseridos são zero.`,
       });
     }
   };
@@ -268,7 +267,7 @@ export default function ServiceOrderDetails({
                               </TableBody>
                           </Table>
                       </CardContent>
-                      <div className="flex justify-between items-center p-6 pt-0">
+                      <div className="flex justify-end items-center p-6 pt-0 gap-4">
                           <Button asChild variant="outline">
                             <Link href={`/contracts/${contract.id}`}>
                                 <ArrowLeft className="mr-2 h-4 w-4" />
