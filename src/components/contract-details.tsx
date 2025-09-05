@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -156,7 +157,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
 
   const [selectedOsForBulletin, setSelectedOsForBulletin] = useState<Record<string, boolean>>({});
   const [selectedManagers, setSelectedManagers] = useState<string[]>(contract.managerIds);
-  const [pendingSchedule, setPendingSchedule] = useState<Record<string, number>>({});
+  const [pendingSchedule, setPendingSchedule] = useState<Record<string, number | undefined>>({});
 
   const { control, handleSubmit, register, formState: { errors } } = useForm<ContractEditFormValues>({
     resolver: zodResolver(contractEditSchema),
@@ -523,7 +524,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
   const handleSaveSchedule = () => {
     const newSchedule: FinancialScheduleItem[] = Object.entries(pendingSchedule).map(([key, predictedValue]) => {
         const [year, month] = key.split('-').map(Number);
-        return { year, month, predictedValue };
+        return { year, month, predictedValue: predictedValue || 0 };
     });
 
     updateContract({ ...contract, schedule: newSchedule });
@@ -668,55 +669,66 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                       <TableHead>Título</TableHead>
                       <TableHead>Data Criação</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Valor Total</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {contractServiceOrders.length > 0 ? (
-                      contractServiceOrders.map((os) => (
-                        <TableRow key={os.id}>
-                           <TableCell className="font-mono">{os.id}</TableCell>
-                          <TableCell className="font-medium">{os.title}</TableCell>
-                          <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
-                          <TableCell>
-                             {canEdit ? (
-                                <Select 
-                                   value={os.status} 
-                                   onValueChange={(value: ServiceOrderStatus) => handleServiceOrderStatusChange(os.id, value)}
-                                >
-                                  <SelectTrigger className="w-[150px] h-9">
-                                     <SelectValue>
-                                        <Badge variant="outline" className={serviceOrderStatusColors[os.status] + " text-xs"}>{os.status}</Badge>
-                                     </SelectValue>
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {allServiceOrderStatuses.map(status => (
-                                      <SelectItem key={status} value={status}>{status}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                             ) : (
-                               <Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge>
-                             )}
-                          </TableCell>
-                          <TableCell className="text-right space-x-1">
-                             <Button asChild variant="outline" size="sm">
-                              <Link href={`/contracts/${contract.id}/os/${os.id}`}>
-                                Detalhes <ArrowRight className="ml-2 h-4 w-4" />
-                              </Link>
-                            </Button>
-                            {canEdit && (
-                              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)} disabled={os.status !== 'Aberta'}>
-                                <Pencil className="h-4 w-4" />
-                                <span className="sr-only">Editar OS</span>
+                      contractServiceOrders.map((os) => {
+                        const osMeasurements = contractMeasurements.filter(m => m.serviceOrderId === os.id);
+                        const osTotalValue = osMeasurements.reduce((sum, m) => {
+                           const item = contract.items.find(i => i.id === m.contractItemId);
+                           const price = item ? item.materialCost + item.laborCost : 0;
+                           return sum + (m.measuredValue * price);
+                        }, 0);
+                        
+                        return (
+                          <TableRow key={os.id}>
+                            <TableCell className="font-mono">{os.id}</TableCell>
+                            <TableCell className="font-medium">{os.title}</TableCell>
+                            <TableCell>{new Date(os.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</TableCell>
+                            <TableCell>
+                                {canEdit ? (
+                                  <Select 
+                                    value={os.status} 
+                                    onValueChange={(value: ServiceOrderStatus) => handleServiceOrderStatusChange(os.id, value)}
+                                  >
+                                    <SelectTrigger className="w-[150px] h-9">
+                                        <SelectValue>
+                                          <Badge variant="outline" className={serviceOrderStatusColors[os.status] + " text-xs"}>{os.status}</Badge>
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {allServiceOrderStatuses.map(status => (
+                                        <SelectItem key={status} value={status}>{status}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                ) : (
+                                <Badge variant="outline" className={serviceOrderStatusColors[os.status]}>{os.status}</Badge>
+                                )}
+                            </TableCell>
+                            <TableCell className="font-semibold">{formatCurrency(osTotalValue)}</TableCell>
+                            <TableCell className="text-right space-x-1">
+                              <Button asChild variant="outline" size="sm">
+                                <Link href={`/contracts/${contract.id}/os/${os.id}`}>
+                                  Detalhes <ArrowRight className="ml-2 h-4 w-4" />
+                                </Link>
                               </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))
+                              {canEdit && (
+                                <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)} disabled={os.status !== 'Aberta'}>
+                                  <Pencil className="h-4 w-4" />
+                                  <span className="sr-only">Editar OS</span>
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center h-24">Nenhuma Ordem de Serviço registrada.</TableCell>
+                        <TableCell colSpan={6} className="text-center h-24">Nenhuma Ordem de Serviço registrada.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -1311,4 +1323,5 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
+
 
