@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -11,6 +12,7 @@ import { Skeleton } from './ui/skeleton';
 import { Contract, MeasurementBulletin } from '@/lib/types';
 import Link from 'next/link';
 import { Button } from './ui/button';
+import { Bar, BarChart, ResponsiveContainer } from 'recharts';
 
 interface DashboardStats {
   totalValue: number;
@@ -161,6 +163,10 @@ export default function Dashboard() {
     );
   }
 
+  const miniChartData = [
+    { name: 'Mês Atual', previsto: stats.monthlyPredicted, realizado: stats.monthlyPerformed }
+  ];
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
@@ -227,25 +233,34 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
-             <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Previsto vs. Realizado ({currentMonthName})</CardTitle>
-                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent className="space-y-1">
-                   <div>
-                        <CardDescription className="text-xs">Previsto</CardDescription>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Previsto vs. Realizado ({currentMonthName})</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="grid grid-cols-2 gap-4 text-center">
+                    <div>
+                        <p className="text-xs text-muted-foreground">Previsto</p>
                         <p className="text-lg font-bold">
-                           {stats.monthlyPredicted.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                          {stats.monthlyPredicted.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                         </p>
-                   </div>
-                   <div>
-                        <CardDescription className="text-xs">Realizado</CardDescription>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">Realizado</p>
                         <p className="text-lg font-bold text-primary">
-                           {stats.monthlyPerformed.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                          {stats.monthlyPerformed.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                         </p>
-                   </div>
-                </CardContent>
+                    </div>
+                </div>
+                <div className="h-[60px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={miniChartData} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
+                      <Bar dataKey="previsto" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} barSize={20} />
+                      <Bar dataKey="realizado" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={20} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -272,5 +287,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-    
