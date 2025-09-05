@@ -2,9 +2,10 @@
 
 import { useParams } from 'next/navigation';
 import { useData } from '@/hooks/use-data';
+import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Book, DollarSign, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Book, DollarSign, ArrowRight, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import { Contract, MeasurementBulletin } from '@/lib/types';
@@ -80,6 +81,53 @@ export default function PerformanceDetailsPage() {
 
     const pageTotal = useMemo(() => detailedData.reduce((sum, c) => sum + c.totalValue, 0), [detailedData]);
 
+    const handleExport = () => {
+        const monthName = monthNames[month - 1];
+        const title = `Relatório de Desempenho Detalhado - ${monthName} de ${year}`;
+        const totalString = `Valor Total Realizado no Período: ${formatCurrency(pageTotal)}`;
+
+        let wsData: (string | number)[][] = [[title], [totalString], []];
+
+        detailedData.forEach(({ contract, bulletins, totalValue }) => {
+            wsData.push([`Contrato: ${contract.title}`, `Cliente: ${contract.client.name}`, `Valor Total no Contrato: ${formatCurrency(totalValue)}`]);
+            wsData.push(["Boletim de Medição", "Data de Criação", "Valor do Boletim"]);
+            bulletins.forEach(b => {
+                wsData.push([b.name, new Date(b.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' }), b.value]);
+            });
+            wsData.push([]); // Add a blank row between contracts
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+        // Styling and formatting would go here. For simplicity, we'll just set column widths.
+        ws['!cols'] = [{ wch: 40 }, { wch: 25 }, { wch: 25 }];
+        
+        // Find currency cells and format them
+        for (let R = 0; R < wsData.length; ++R) {
+            // Format the total value for the contract in the header row
+            if ((wsData[R][0] as string)?.startsWith('Contrato:')) {
+                const cellRef = `C${R + 1}`;
+                if (ws[cellRef]) {
+                    ws[cellRef].t = 'n';
+                    ws[cellRef].z = '"R$"#,##0.00';
+                }
+            }
+            // Format the value for each bulletin row
+            if (wsData[R].length === 3 && typeof wsData[R][2] === 'number') {
+                const cellRef = `C${R + 1}`;
+                if (ws[cellRef]) {
+                    ws[cellRef].t = 'n';
+                    ws[cellRef].z = '"R$"#,##0.00';
+                }
+            }
+        }
+
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `Desempenho_${monthName}_${year}`);
+        XLSX.writeFile(wb, `Relatorio_Detalhado_${monthName}_${year}.xlsx`);
+    }
+
     if (loading) {
         return (
             <div className="container mx-auto py-10 space-y-4">
@@ -103,12 +151,18 @@ export default function PerformanceDetailsPage() {
                 </Link>
             </Button>
             <Card>
-                <CardHeader>
-                    <CardTitle>Detalhes do Desempenho - {monthNames[month - 1]} de {year}</CardTitle>
-                    <CardDescription>
-                        Abaixo estão os contratos com boletins de medição faturados no período selecionado. 
-                        O valor total realizado neste mês foi de <span className="font-bold text-primary">{formatCurrency(pageTotal)}</span>.
-                    </CardDescription>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Detalhes do Desempenho - {monthNames[month - 1]} de {year}</CardTitle>
+                        <CardDescription>
+                            Abaixo estão os contratos com boletins de medição faturados no período selecionado. 
+                            O valor total realizado neste mês foi de <span className="font-bold text-primary">{formatCurrency(pageTotal)}</span>.
+                        </CardDescription>
+                    </div>
+                     <Button onClick={handleExport}>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Gerar Relatório em Excel
+                    </Button>
                 </CardHeader>
                 <CardContent>
                     {detailedData.length > 0 ? (
