@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -178,10 +179,10 @@ export default function Dashboard() {
           <div className="lg:col-span-2 space-y-4">
              <Card>
               <CardHeader>
-                <CardTitle>Contratos Ativos Recentes</CardTitle>
+                <CardTitle>Contratos Ativos</CardTitle>
               </CardHeader>
               <CardContent>
-                <ContractsTable contracts={activeVisibleContracts.slice(0, 5)} showViewAll={true} />
+                <ContractsTable contracts={activeVisibleContracts.slice(0, 5)} showViewAll={true} hideHeader={true} />
               </CardContent>
             </Card>
             <Card>

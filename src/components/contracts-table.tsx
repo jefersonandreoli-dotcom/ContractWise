@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -155,9 +156,10 @@ const getColumns = (
 interface ContractsTableProps {
   contracts: Contract[];
   showViewAll?: boolean;
+  hideHeader?: boolean;
 }
 
-export function ContractsTable({ contracts, showViewAll = false }: ContractsTableProps) {
+export function ContractsTable({ contracts, showViewAll = false, hideHeader = false }: ContractsTableProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const { currentUser, deleteContract } = useData();
   const { toast } = useToast();
@@ -190,19 +192,21 @@ export function ContractsTable({ contracts, showViewAll = false }: ContractsTabl
   return (
     <div className="w-full">
       <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <TableHead key={header.id}>
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(header.column.columnDef.header, header.getContext())}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
+        {!hideHeader && (
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+        )}
         <TableBody>
           {table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => (
