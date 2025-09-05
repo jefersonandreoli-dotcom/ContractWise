@@ -143,7 +143,7 @@ export default function Dashboard() {
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-4">
              <Card><CardHeader><CardTitle>Contratos Ativos</CardTitle></CardHeader><CardContent><div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div></CardContent></Card>
-             <Card><CardHeader><CardTitle>Visão Geral</CardTitle></CardHeader><CardContent className="pl-2"><Skeleton className="h-[250px] w-full" /></CardContent></Card>
+             <Card><CardHeader><CardTitle>Visão Geral: Valores Medidos</CardTitle></CardHeader><CardContent className="pl-2"><Skeleton className="h-[250px] w-full" /></CardContent></Card>
           </div>
            <div className="space-y-4">
               <Card><CardHeader><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
@@ -186,7 +186,7 @@ export default function Dashboard() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Visão Geral Financeira (Valores Medidos)</CardTitle>
+                <CardTitle>Visão Geral: Valores Medidos</CardTitle>
               </CardHeader>
               <CardContent className="pl-2">
                 <OverviewChart />
