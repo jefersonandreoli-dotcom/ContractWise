@@ -28,8 +28,6 @@ export default function ServiceOrderPage() {
   const [serviceOrder, setServiceOrder] = useState<ServiceOrder | null>(null);
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
 
-
-  // Memoize the function to avoid re-creating it on every render
   const fetchMeasurements = useCallback(() => {
     if (params.id) {
         setMeasurements(getMeasurementsByContract(params.id));
@@ -45,7 +43,7 @@ export default function ServiceOrderPage() {
       if (foundContract && foundServiceOrder) {
         setContract(foundContract);
         setServiceOrder(foundServiceOrder);
-        fetchMeasurements(); // Initial fetch
+        fetchMeasurements();
       } else {
         notFound();
       }
