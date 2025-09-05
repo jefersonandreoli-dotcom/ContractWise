@@ -418,6 +418,9 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       [bulletin.name],
       [],
       ["Contrato:", contract.title],
+      ["Nº Contrato:", contract.id],
+      ["PAC:", contract.pac],
+      ["Nº SEI:", contract.sei],
       ["Cliente:", contract.client.name],
       [],
       ["Item", "Descrição", "Unidade", "Qtde Medida", "Preço Unitário", "Valor Total"],
@@ -441,8 +444,12 @@ export default function ContractDetails({ contract: initialContract }: ContractD
 
     safeCellStyle('A1', { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center' } });
     safeCellStyle('A2', { font: { sz: 14 }, alignment: { horizontal: 'center' } });
-    safeCellStyle('A4', { font: { bold: true } });
-    safeCellStyle('A5', { font: { bold: true } });
+    
+    // Header Info Styling
+    ['A4', 'A5', 'A6', 'A7', 'A8'].forEach(cell => {
+        safeCellStyle(cell, { font: { bold: true } });
+    });
+
 
     // Merges
     if (!ws['!merges']) ws['!merges'] = [];
@@ -451,18 +458,19 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } }  // Bulletin Name
     );
     
+    const tableHeaderRow = 10;
     // Header row style
-    ['A7', 'B7', 'C7', 'D7', 'E7', 'F7'].forEach(cell => {
-      safeCellStyle(cell, { font: { bold: true }, alignment: { horizontal: 'center' } });
+    ['A', 'B', 'C', 'D', 'E', 'F'].forEach(col => {
+      safeCellStyle(`${col}${tableHeaderRow}`, { font: { bold: true }, alignment: { horizontal: 'center' } });
     });
     
-    const totalRowIndex = dataForSheet.length + 9;
+    const totalRowIndex = dataForSheet.length + tableHeaderRow + 2;
     safeCellStyle(`E${totalRowIndex}`, { font: { bold: true } });
     safeCellStyle(`F${totalRowIndex}`, { font: { bold: true }, numFmt: '"R$"#,##0.00' });
 
     // Format currency columns
     for (let i = 0; i < dataForSheet.length; i++) {
-        const row = 8 + i;
+        const row = tableHeaderRow + 1 + i;
         if(ws[`E${row}`]) { ws[`E${row}`].t = 'n'; ws[`E${row}`].z = '"R$"#,##0.00'; }
         if(ws[`F${row}`]) { ws[`F${row}`].t = 'n'; ws[`F${row}`].z = '"R$"#,##0.00'; }
     }
@@ -1384,10 +1392,3 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
-
-
-
-
-
-
-
