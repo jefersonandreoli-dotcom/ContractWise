@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useData } from '@/hooks/use-data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Book, DollarSign } from 'lucide-react';
+import { ArrowLeft, Book, DollarSign, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import { Contract, MeasurementBulletin } from '@/lib/types';
