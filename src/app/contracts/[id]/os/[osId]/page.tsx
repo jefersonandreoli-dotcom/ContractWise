@@ -19,8 +19,7 @@ export default function ServiceOrderPage() {
     getContractById, 
     getServiceOrderById, 
     getMeasurementsByContract,
-    updateMeasurement,
-    addMeasurement,
+    saveMeasurementsBatch, // <-- Usar a nova função de lote
     loading 
   } = useData();
   
@@ -56,18 +55,9 @@ export default function ServiceOrderPage() {
   }
   
   const handleMeasurementsChange = (newOrUpdatedMeasurements: Measurement[]) => {
-    // This function now simply calls the update/add functions from the hook.
-    newOrUpdatedMeasurements.forEach(m => {
-       // Check if the measurement (by item id for this OS) already exists
-       const existing = measurements.find(meas => meas.serviceOrderId === m.serviceOrderId && meas.contractItemId === m.contractItemId);
-       if (existing) {
-          updateMeasurement({...m, id: existing.id });
-       } else {
-          addMeasurement(m);
-       }
-    });
-
-    // We refetch the measurements to be sure our state is in sync
+    // A nova função em lote lida com a lógica de adicionar/atualizar.
+    saveMeasurementsBatch(newOrUpdatedMeasurements);
+    // Após salvar, buscamos as medições para garantir que a UI esteja sincronizada.
     fetchMeasurements();
   };
 

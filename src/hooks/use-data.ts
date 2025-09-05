@@ -265,15 +265,26 @@ export function useData() {
   const getServiceOrderById = useCallback((osId: string) => serviceOrders.find(so => so.id === osId), [serviceOrders]);
 
   // --------- Measurements ---------
-  const addMeasurement = (newMeasurement: Measurement) => {
-      const updated = [...measurements, newMeasurement];
-      updateAndPersist('measurements', updated);
-  }
+  const saveMeasurementsBatch = (measurementsToSave: Measurement[]) => {
+    // Create a mutable copy of the current measurements
+    let updatedMeasurements = [...measurements];
 
-  const updateMeasurement = (updatedMeasurement: Measurement) => {
-      const updated = measurements.map(m => m.id === updatedMeasurement.id ? updatedMeasurement : m);
-      updateAndPersist('measurements', updated);
-  }
+    measurementsToSave.forEach(m => {
+        // Check if the measurement already exists in the original list by its permanent ID.
+        const existingIndex = updatedMeasurements.findIndex(existing => existing.id === m.id);
+
+        if (existingIndex > -1) {
+            // It's an update
+            updatedMeasurements[existingIndex] = m;
+        } else {
+            // It's a new measurement
+            updatedMeasurements.push(m);
+        }
+    });
+
+    updateAndPersist('measurements', updatedMeasurements);
+  };
+
   
   const getMeasurementsByContract = useCallback((contractId: string) => {
       const contractServiceOrderIds = new Set(getServiceOrdersByContract(contractId).map(so => so.id));
@@ -352,8 +363,7 @@ export function useData() {
     deleteServiceOrder,
     getServiceOrdersByContract,
     getServiceOrderById,
-    addMeasurement,
-    updateMeasurement,
+    saveMeasurementsBatch, // Expose the new batch function
     getMeasurementsByContract,
     addBulletin,
     getBulletinsByContract,
