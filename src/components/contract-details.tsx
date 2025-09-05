@@ -864,6 +864,21 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                             const bulletinDate = new Date(bulletin.createdAt);
                             const refMonth = `${monthNames[bulletinDate.getUTCMonth()]}/${String(bulletinDate.getUTCFullYear()).slice(-2)}`;
                             
+                            const consolidatedMeasurements = Array.from(bulletinMeasurements.reduce((acc, m) => {
+                                const existing = acc.get(m.contractItemId);
+                                const itemInfo = contract.items.find(i => i.id === m.contractItemId);
+                                const price = (itemInfo?.materialCost || 0) + (itemInfo?.laborCost || 0);
+
+                                if (existing) {
+                                    existing.measuredValue += m.measuredValue;
+                                    existing.totalValue += m.measuredValue * price;
+                                } else {
+                                    acc.set(m.contractItemId, { ...m, totalValue: m.measuredValue * price });
+                                }
+                                return acc;
+                            }, new Map<string, Measurement & { totalValue: number }>()).values());
+
+
                             return (
                                 <TableRow key={bulletin.id}>
                                     <TableCell className="font-medium">{bulletin.name}</TableCell>
@@ -917,25 +932,19 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                                                 </TableRow>
                                                             </TableHeader>
                                                             <TableBody>
-                                                                {bulletinMeasurements.reduce((acc, m) => {
-                                                                    const existing = acc.get(m.contractItemId);
-                                                                    const itemInfo = contract.items.find(i => i.id === m.contractItemId);
-                                                                    const price = (itemInfo?.materialCost || 0) + (itemInfo?.laborCost || 0);
-
-                                                                    if (existing) {
-                                                                        existing.measuredValue += m.measuredValue;
-                                                                        existing.totalValue += m.measuredValue * price;
-                                                                    } else {
-                                                                        acc.set(m.contractItemId, { ...m, totalValue: m.measuredValue * price });
-                                                                    }
-                                                                    return acc;
-                                                                }, new Map<string, Measurement & { totalValue: number }>()).forEach((item, key) => (
-                                                                    <TableRow key={key}>
-                                                                        <TableCell>{getItemName(item.contractItemId)}</TableCell>
-                                                                        <TableCell className="text-right">{item.measuredValue}</TableCell>
-                                                                        <TableCell className="text-right">{formatCurrency(item.totalValue)}</TableCell>
+                                                                {consolidatedMeasurements.length > 0 ? (
+                                                                    consolidatedMeasurements.map(item => (
+                                                                        <TableRow key={item.id}>
+                                                                            <TableCell>{getItemName(item.contractItemId)}</TableCell>
+                                                                            <TableCell className="text-right">{item.measuredValue}</TableCell>
+                                                                            <TableCell className="text-right">{formatCurrency(item.totalValue)}</TableCell>
+                                                                        </TableRow>
+                                                                    ))
+                                                                ) : (
+                                                                     <TableRow>
+                                                                        <TableCell colSpan={3} className="text-center h-24">Nenhum item medido neste boletim.</TableCell>
                                                                     </TableRow>
-                                                                ))}
+                                                                )}
                                                             </TableBody>
                                                         </Table>
                                                     </div>
@@ -1375,6 +1384,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
+
 
 
 
