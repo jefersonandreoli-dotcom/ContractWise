@@ -240,6 +240,15 @@ export function useData() {
       updateAndPersist('serviceOrders', updated);
   }
 
+  const deleteServiceOrder = (osId: string) => {
+    // Also delete associated measurements
+    const updatedMeasurements = measurements.filter(m => m.serviceOrderId !== osId);
+    updateAndPersist('measurements', updatedMeasurements);
+
+    const updatedServiceOrders = serviceOrders.filter(so => so.id !== osId);
+    updateAndPersist('serviceOrders', updatedServiceOrders);
+  };
+
   const getServiceOrdersByContract = useCallback((contractId: string) => {
     return serviceOrders.filter(so => so.contractId === contractId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [serviceOrders]);
@@ -331,6 +340,7 @@ export function useData() {
     deleteContract,
     addServiceOrder,
     updateServiceOrder,
+    deleteServiceOrder,
     getServiceOrdersByContract,
     getServiceOrderById,
     addMeasurement,

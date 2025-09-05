@@ -30,6 +30,7 @@ import {
   BarChart,
   Mail,
   ClipboardCheck,
+  Trash2,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -125,6 +126,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     currentUser,
     addServiceOrder,
     updateServiceOrder,
+    deleteServiceOrder,
     addBulletin,
     getMeasurementsByContract,
     getServiceOrdersByContract,
@@ -236,6 +238,14 @@ export default function ContractDetails({ contract: initialContract }: ContractD
       description: `A OS "${updatedServiceOrder.title}" foi atualizada.`,
     });
   };
+
+  const handleDeleteServiceOrder = (osId: string) => {
+    deleteServiceOrder(osId);
+    toast({
+      title: 'Ordem de Serviço Excluída',
+      description: 'A OS e suas medições foram removidas com sucesso.',
+    });
+  }
   
   const handleEditContract = (data: ContractEditFormValues) => {
     const updatedContract: Contract = {
@@ -717,10 +727,32 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                 </Link>
                               </Button>
                               {canEdit && (
-                                <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)} disabled={os.status !== 'Aberta'}>
-                                  <Pencil className="h-4 w-4" />
-                                  <span className="sr-only">Editar OS</span>
-                                </Button>
+                                <>
+                                  <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => openEditDialog(os)} disabled={os.status !== 'Aberta'}>
+                                    <Pencil className="h-4 w-4" />
+                                    <span className="sr-only">Editar OS</span>
+                                  </Button>
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <Button variant="destructive" size="icon" className="h-9 w-9" disabled={os.status !== 'Aberta'}>
+                                        <Trash2 className="h-4 w-4" />
+                                        <span className="sr-only">Excluir OS</span>
+                                      </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          Tem certeza que deseja excluir a OS "{os.title}"? Esta ação não pode ser desfeita e removerá todas as medições associadas a ela.
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDeleteServiceOrder(os.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                </>
                               )}
                             </TableCell>
                           </TableRow>
@@ -1323,5 +1355,6 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
+
 
 
