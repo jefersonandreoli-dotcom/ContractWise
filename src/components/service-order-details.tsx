@@ -111,7 +111,7 @@ export default function ServiceOrderDetails({
         if (!pendingData || !pendingData.value) continue; // No input for this item, or empty value
 
         const measuredValue = parseFloat(pendingData.value);
-        if (isNaN(measuredValue) || measuredValue <= 0) continue; // Skip if not a number or zero
+        if (isNaN(measuredValue) || measuredValue < 0) continue; // Skip if not a number or less than zero
 
         const existingMeasurement = osMeasurements.find(m => m.contractItemId === item.id);
         
@@ -126,6 +126,10 @@ export default function ServiceOrderDetails({
             });
             hasError = true;
             break; // Stop processing further items if there's an error
+        }
+        
+        if (measuredValue === 0 && !existingMeasurement) {
+            continue; // Don't save zero values for new measurements
         }
         
         // The ID will be determined by the parent component (create new or use existing)
