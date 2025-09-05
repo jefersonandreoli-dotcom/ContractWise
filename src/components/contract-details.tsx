@@ -31,6 +31,7 @@ import {
   Mail,
   ClipboardCheck,
   Trash2,
+  List,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useForm, Controller } from 'react-hook-form';
@@ -154,6 +155,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
   const [osToEdit, setOsToEdit] = useState<ServiceOrder | null>(null);
   
   const [isNewBulletinDialogOpen, setNewBulletinDialogOpen] = useState(false);
+  const [bulletinDetailsToShow, setBulletinDetailsToShow] = useState<MeasurementBulletin | null>(null);
   const [isImsPromptOpen, setImsPromptOpen] = useState(false);
   const [lastCreatedBulletin, setLastCreatedBulletin] = useState<MeasurementBulletin | null>(null);
 
@@ -841,93 +843,111 @@ export default function ContractDetails({ contract: initialContract }: ContractD
               </CardHeader>
                <CardContent>
                 {contractBulletins.length > 0 ? (
-                  <Accordion type="single" collapsible className="w-full">
-                    {contractBulletins.map(bulletin => {
-                       const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
-                       const consolidatedItems = bulletinMeasurements.reduce((acc, m) => {
-                          const existing = acc.get(m.contractItemId);
-                          const itemInfo = contract.items.find(i => i.id === m.contractItemId);
-                          const price = (itemInfo?.materialCost || 0) + (itemInfo?.laborCost || 0);
+                  <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Nome do Boletim</TableHead>
+                            <TableHead>Mês de Referência</TableHead>
+                            <TableHead className="text-right">Valor Total</TableHead>
+                            <TableHead className="text-right">Ações</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {contractBulletins.map(bulletin => {
+                            const bulletinMeasurements = contractMeasurements.filter(m => bulletin.serviceOrderIds.includes(m.serviceOrderId));
+                            const bulletinTotalValue = bulletinMeasurements.reduce((sum, m) => {
+                                const item = contract.items.find(i => i.id === m.contractItemId);
+                                const price = item ? (item.materialCost || 0) + (item.laborCost || 0) : 0;
+                                return sum + (m.measuredValue * price);
+                            }, 0);
 
-                          if (existing) {
-                            existing.measuredValue += m.measuredValue;
-                            existing.totalValue += m.measuredValue * price;
-                          } else {
-                            acc.set(m.contractItemId, { 
-                              ...m,
-                              totalValue: m.measuredValue * price
-                            });
-                          }
-                          return acc;
-                       }, new Map<string, Measurement & { totalValue: number }>());
-                       
-                       const bulletinTotalValue = Array.from(consolidatedItems.values()).reduce((sum, item) => sum + item.totalValue, 0);
-                       const hasImsReport = imsReports.some((report: IMSReport) => report.bulletinId === bulletin.id);
+                            const bulletinDate = new Date(bulletin.createdAt);
+                            const refMonth = `${monthNames[bulletinDate.getUTCMonth()]}/${String(bulletinDate.getUTCFullYear()).slice(-2)}`;
+                            
+                            return (
+                                <TableRow key={bulletin.id}>
+                                    <TableCell className="font-medium">{bulletin.name}</TableCell>
+                                    <TableCell>{refMonth}</TableCell>
+                                    <TableCell className="text-right font-semibold">{formatCurrency(bulletinTotalValue)}</TableCell>
+                                    <TableCell className="text-right space-x-2">
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                <Button variant="outline" size="sm"><List className="mr-2 h-4 w-4"/> Detalhes</Button>
+                                            </DialogTrigger>
+                                            <DialogContent className="sm:max-w-2xl">
+                                                <DialogHeader>
+                                                    <DialogTitle>{bulletin.name}</DialogTitle>
+                                                    <DialogDescription>
+                                                        Detalhes do boletim, OS incluídas e itens medidos.
+                                                    </DialogDescription>
+                                                </DialogHeader>
+                                                <div className="py-4 space-y-4">
+                                                    <div className='flex justify-between items-center'>
+                                                        <div>
+                                                            <h4 className="font-semibold mb-2">Ordens de Serviço Incluídas:</h4>
+                                                            <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                                            {bulletin.serviceOrderIds.map(osId => (
+                                                                <li key={osId}>{serviceOrders.find(os => os.id === osId)?.title || osId}</li>
+                                                            ))}
+                                                            </ul>
+                                                        </div>
+                                                        <div className="flex items-center gap-2">
+                                                            {imsReports.some(report => report.bulletinId === bulletin.id) && (
+                                                                <Button asChild variant="secondary" size="sm">
+                                                                <Link href={`/ims/new/${bulletin.id}`}>
+                                                                    <ClipboardCheck className="mr-2 h-4 w-4" />
+                                                                    Consultar IMS
+                                                                </Link>
+                                                                </Button>
+                                                            )}
+                                                            <Button variant="outline" size="sm" onClick={() => handleExportBulletin(bulletin)}>
+                                                                <FileDown className="mr-2 h-4 w-4" />
+                                                                Exportar
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="font-semibold mb-2">Itens Medidos (Consolidado):</h4>
+                                                        <Table>
+                                                            <TableHeader>
+                                                                <TableRow>
+                                                                    <TableHead>Item</TableHead>
+                                                                    <TableHead className="text-right">Quantidade Medida</TableHead>
+                                                                    <TableHead className="text-right">Valor</TableHead>
+                                                                </TableRow>
+                                                            </TableHeader>
+                                                            <TableBody>
+                                                                {bulletinMeasurements.reduce((acc, m) => {
+                                                                    const existing = acc.get(m.contractItemId);
+                                                                    const itemInfo = contract.items.find(i => i.id === m.contractItemId);
+                                                                    const price = (itemInfo?.materialCost || 0) + (itemInfo?.laborCost || 0);
 
-                      return (
-                        <AccordionItem value={bulletin.id} key={bulletin.id}>
-                          <AccordionTrigger>
-                            <div className="flex justify-between w-full pr-4 items-center">
-                                <span className="font-semibold">{bulletin.name}</span>
-                               <div className='flex items-center gap-4'>
-                                <span className="text-sm text-muted-foreground">{bulletin.serviceOrderIds.length} OS incluídas</span>
-                                <Badge variant="secondary">{formatCurrency(bulletinTotalValue)}</Badge>
-                               </div>
-                            </div>
-                          </AccordionTrigger>
-                          <AccordionContent>
-                              <div className="px-4 py-2 space-y-4">
-                                <div className='flex justify-between items-center'>
-                                  <div>
-                                    <h4 className="font-semibold mb-2">Ordens de Serviço Incluídas:</h4>
-                                    <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                                      {bulletin.serviceOrderIds.map(osId => (
-                                        <li key={osId}>{serviceOrders.find(os => os.id === osId)?.title || osId}</li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                     {hasImsReport && (
-                                       <Button asChild variant="secondary" size="sm">
-                                         <Link href={`/ims/new/${bulletin.id}`}>
-                                            <ClipboardCheck className="mr-2 h-4 w-4" />
-                                            Consultar IMS
-                                          </Link>
-                                       </Button>
-                                     )}
-                                      <Button variant="outline" size="sm" onClick={() => handleExportBulletin(bulletin)}>
-                                        <FileDown className="mr-2 h-4 w-4" />
-                                        Exportar para Excel
-                                      </Button>
-                                  </div>
-                                </div>
-                                <div>
-                                   <h4 className="font-semibold mb-2">Itens Medidos (Consolidado):</h4>
-                                    <Table>
-                                      <TableHeader>
-                                        <TableRow>
-                                          <TableHead>Item</TableHead>
-                                          <TableHead className="text-right">Quantidade Medida</TableHead>
-                                          <TableHead className="text-right">Valor</TableHead>
-                                        </TableRow>
-                                      </TableHeader>
-                                      <TableBody>
-                                        {Array.from(consolidatedItems.values()).map(item => (
-                                          <TableRow key={item.contractItemId}>
-                                            <TableCell>{getItemName(item.contractItemId)}</TableCell>
-                                            <TableCell className="text-right">{item.measuredValue}</TableCell>
-                                            <TableCell className="text-right">{formatCurrency(item.totalValue)}</TableCell>
-                                          </TableRow>
-                                        ))}
-                                      </TableBody>
-                                    </Table>
-                                </div>
-                              </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      )
-                    })}
-                  </Accordion>
+                                                                    if (existing) {
+                                                                        existing.measuredValue += m.measuredValue;
+                                                                        existing.totalValue += m.measuredValue * price;
+                                                                    } else {
+                                                                        acc.set(m.contractItemId, { ...m, totalValue: m.measuredValue * price });
+                                                                    }
+                                                                    return acc;
+                                                                }, new Map<string, Measurement & { totalValue: number }>()).forEach((item, key) => (
+                                                                    <TableRow key={key}>
+                                                                        <TableCell>{getItemName(item.contractItemId)}</TableCell>
+                                                                        <TableCell className="text-right">{item.measuredValue}</TableCell>
+                                                                        <TableCell className="text-right">{formatCurrency(item.totalValue)}</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </div>
+                                                </div>
+                                            </DialogContent>
+                                        </Dialog>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                  </Table>
                 ) : (
                   <div className="text-center text-muted-foreground h-24 flex items-center justify-center">
                     Nenhum boletim de medição criado ainda.
@@ -1355,6 +1375,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
+
 
 
 
