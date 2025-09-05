@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -100,60 +101,59 @@ export default function ServiceOrderDetails({
 
   const handleSaveMeasurements = () => {
     if (!serviceOrder) return;
-    
-    const measurementsToUpdate: Measurement[] = [];
+
+    const measurementsToSave: Measurement[] = [];
     let hasError = false;
-    let itemsChangedCount = 0;
     
-    Object.entries(pendingMeasurements).forEach(([itemId, data]) => {
-      const measuredValue = parseFloat(data.value) || 0;
+    // Iterate over all contract items to check for pending measurements
+    for (const item of contract.items) {
+      const pendingData = pendingMeasurements[item.id];
+      if (!pendingData) continue; // No input for this item
+
+      const measuredValue = parseFloat(pendingData.value) || 0;
+      if (measuredValue <= 0) continue; // Skip if no value or zero is entered
+
+      const existingMeasurement = osMeasurements.find(m => m.contractItemId === item.id);
       
-      const existingMeasurement = osMeasurements.find(m => m.contractItemId === itemId);
-
-      if (measuredValue <= 0) {
-        return; // Skip if no value is entered.
-      }
-
       // Available balance for this item, including what was previously measured IN THIS OS
-      const availableBalance = (itemBalances.get(itemId) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
+      const availableBalance = (itemBalances.get(item.id) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
 
       if (measuredValue > availableBalance) {
         toast({
           variant: 'destructive',
-          title: `Valor Inválido para ${contract.items.find(i=>i.id===itemId)?.name}`,
+          title: `Valor Inválido para ${item.name}`,
           description: `A medição (${measuredValue}) não pode ser maior que o saldo disponível (${availableBalance}).`,
         });
         hasError = true;
-        return;
+        break; // Stop processing further items if there's an error
       }
       
       const hasChanged = !existingMeasurement || 
                          existingMeasurement.measuredValue !== measuredValue || 
-                         existingMeasurement.notes !== data.notes;
+                         existingMeasurement.notes !== pendingData.notes;
 
       if (hasChanged) {
-        itemsChangedCount++;
         const measurementData = existingMeasurement || {
-          id: `M-${Date.now()}-${itemId}`,
+          id: `M-${Date.now()}-${item.id}`,
           serviceOrderId: serviceOrder.id,
-          contractItemId: itemId,
+          contractItemId: item.id,
           date: new Date().toISOString().split('T')[0],
         };
-        measurementsToUpdate.push({
+        measurementsToSave.push({
           ...measurementData,
           measuredValue,
-          notes: data.notes,
+          notes: pendingData.notes,
         });
       }
-    });
+    }
 
     if (hasError) return;
 
-    if (itemsChangedCount > 0) {
-      onMeasurementsChange(measurementsToUpdate);
+    if (measurementsToSave.length > 0) {
+      onMeasurementsChange(measurementsToSave);
       toast({
         title: 'Medições Salvas',
-        description: `${itemsChangedCount} medição(ões) foram salvas/atualizadas para esta OS.`,
+        description: `${measurementsToSave.length} medição(ões) foram salvas/atualizadas para esta OS.`,
       });
     } else {
        toast({
@@ -328,3 +328,5 @@ export default function ServiceOrderDetails({
       </div>
   );
 }
+
+    
