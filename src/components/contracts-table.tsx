@@ -59,16 +59,18 @@ const getColumns = (
     cell: ({ row }) => {
       const contract = row.original;
       return (
-        <div className="flex items-center gap-3">
-          <Avatar className="hidden h-9 w-9 sm:flex">
-             {contract.client.logoUrl && <AvatarImage src={contract.client.logoUrl} alt={contract.client.name} data-ai-hint="logo" />}
-            <AvatarFallback>{contract.client.name.charAt(0)}</AvatarFallback>
-          </Avatar>
-          <div className="grid gap-0.5">
-            <div className="font-medium">{contract.title}</div>
-            <div className="text-sm text-muted-foreground">{contract.client.name}</div>
-          </div>
-        </div>
+        <Link href={`/contracts/${contract.id}`} className="block">
+            <div className="flex items-center gap-3">
+            <Avatar className="hidden h-9 w-9 sm:flex">
+                {contract.client.logoUrl && <AvatarImage src={contract.client.logoUrl} alt={contract.client.name} data-ai-hint="logo" />}
+                <AvatarFallback>{contract.client.name.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <div className="grid gap-0.5">
+                <div className="font-medium">{contract.title}</div>
+                <div className="text-sm text-muted-foreground">{contract.client.name}</div>
+            </div>
+            </div>
+        </Link>
       );
     },
   },
@@ -84,7 +86,7 @@ const getColumns = (
   {
     accessorKey: 'endDate',
     header: 'Data de Fim',
-    cell: ({ row }) => new Date(row.getValue('endDate')).toLocaleDateString('pt-BR'),
+    cell: ({ row }) => new Date(row.getValue('endDate')).toLocaleDateString('pt-BR', {timeZone: 'UTC'}),
   },
   {
     accessorKey: 'value',
@@ -179,10 +181,6 @@ export function ContractsTable({ contracts, showViewAll = false, hideHeader = fa
     },
   });
 
-  const handleRowClick = (contractId: string) => {
-    router.push(`/contracts/${contractId}`);
-  }
-
   return (
     <div className="w-full">
       <Table>
@@ -207,11 +205,10 @@ export function ContractsTable({ contracts, showViewAll = false, hideHeader = fa
               <TableRow 
                 key={row.id} 
                 data-state={row.getIsSelected() && 'selected'}
-                className="cursor-pointer"
-                onClick={() => handleRowClick(row.original.id)}
+                className="group"
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell key={cell.id} className="group-hover:bg-muted/50 transition-colors">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
@@ -236,3 +233,5 @@ export function ContractsTable({ contracts, showViewAll = false, hideHeader = fa
     </div>
   );
 }
+
+    

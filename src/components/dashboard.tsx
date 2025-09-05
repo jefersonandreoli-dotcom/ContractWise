@@ -49,6 +49,10 @@ export default function Dashboard() {
      return ['ADM', 'Chefe de Serviço'].includes(currentUser.role);
   }, [currentUser]);
 
+  const currentMonthName = useMemo(() => {
+    return new Date().toLocaleString('pt-BR', { month: 'long' });
+  }, []);
+
 
   useEffect(() => {
     if (!loading) {
@@ -178,7 +182,7 @@ export default function Dashboard() {
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-4">
              <Card>
-              <CardHeader>
+              <CardHeader className="pt-4 pb-4">
                 <CardTitle>Contratos Ativos</CardTitle>
               </CardHeader>
               <CardContent>
@@ -225,7 +229,7 @@ export default function Dashboard() {
             </Card>
              <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Previsto vs. Realizado (Mês)</CardTitle>
+                    <CardTitle className="text-sm font-medium">Previsto vs. Realizado ({currentMonthName})</CardTitle>
                     <TrendingUp className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="space-y-1">
@@ -268,3 +272,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
+    
