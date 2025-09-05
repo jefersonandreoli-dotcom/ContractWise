@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { Contract, Measurement, ServiceOrder } from "@/lib/types";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useData } from "@/hooks/use-data";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -29,21 +29,28 @@ export default function ServiceOrderPage() {
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
 
 
+  // Memoize the function to avoid re-creating it on every render
+  const fetchMeasurements = useCallback(() => {
+    if (params.id) {
+        setMeasurements(getMeasurementsByContract(params.id));
+    }
+  }, [params.id, getMeasurementsByContract]);
+
+
   useEffect(() => {
     if (!loading) {
       const foundContract = getContractById(params.id);
       const foundServiceOrder = getServiceOrderById(params.osId);
-      const contractMeasurements = getMeasurementsByContract(params.id);
-
-       if (foundContract && foundServiceOrder) {
+      
+      if (foundContract && foundServiceOrder) {
         setContract(foundContract);
         setServiceOrder(foundServiceOrder);
-        setMeasurements(contractMeasurements);
+        fetchMeasurements(); // Initial fetch
       } else {
         notFound();
       }
     }
-  }, [params.id, params.osId, getContractById, getServiceOrderById, getMeasurementsByContract, loading]);
+  }, [params.id, params.osId, loading, getContractById, getServiceOrderById, fetchMeasurements]);
   
 
   if (loading || !contract || !serviceOrder) {
@@ -51,18 +58,19 @@ export default function ServiceOrderPage() {
   }
   
   const handleMeasurementsChange = (newOrUpdatedMeasurements: Measurement[]) => {
-    // This function is now simpler. It just calls the update/add functions from the hook.
+    // This function now simply calls the update/add functions from the hook.
     newOrUpdatedMeasurements.forEach(m => {
-       const existing = measurements.find(meas => meas.id === m.id);
+       // Check if the measurement (by item id for this OS) already exists
+       const existing = measurements.find(meas => meas.serviceOrderId === m.serviceOrderId && meas.contractItemId === m.contractItemId);
        if (existing) {
-          updateMeasurement(m);
+          updateMeasurement({...m, id: existing.id });
        } else {
           addMeasurement(m);
        }
     });
 
-    // We can refetch the measurements to be sure our state is in sync
-    setMeasurements(getMeasurementsByContract(params.id));
+    // We refetch the measurements to be sure our state is in sync
+    fetchMeasurements();
   };
 
 

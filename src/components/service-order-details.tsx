@@ -104,57 +104,51 @@ export default function ServiceOrderDetails({
 
     const measurementsToSave: Measurement[] = [];
     let hasError = false;
-    
+
     // Iterate over all contract items to check for pending measurements
     for (const item of contract.items) {
-      const pendingData = pendingMeasurements[item.id];
-      if (!pendingData) continue; // No input for this item
+        const pendingData = pendingMeasurements[item.id];
+        if (!pendingData || !pendingData.value) continue; // No input for this item, or empty value
 
-      const measuredValue = parseFloat(pendingData.value) || 0;
-      if (measuredValue <= 0) continue; // Skip if no value or zero is entered
+        const measuredValue = parseFloat(pendingData.value);
+        if (isNaN(measuredValue) || measuredValue <= 0) continue; // Skip if not a number or zero
 
-      const existingMeasurement = osMeasurements.find(m => m.contractItemId === item.id);
-      
-      // Available balance for this item, including what was previously measured IN THIS OS
-      const availableBalance = (itemBalances.get(item.id) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
+        const existingMeasurement = osMeasurements.find(m => m.contractItemId === item.id);
+        
+        // Available balance for this item, including what was previously measured IN THIS OS
+        const availableBalance = (itemBalances.get(item.id) ?? 0) + (existingMeasurement?.measuredValue ?? 0);
 
-      if (measuredValue > availableBalance) {
-        toast({
-          variant: 'destructive',
-          title: `Valor Inválido para ${item.name}`,
-          description: `A medição (${measuredValue}) não pode ser maior que o saldo disponível (${availableBalance}).`,
-        });
-        hasError = true;
-        break; // Stop processing further items if there's an error
-      }
-      
-      const hasChanged = !existingMeasurement || 
-                         existingMeasurement.measuredValue !== measuredValue || 
-                         existingMeasurement.notes !== pendingData.notes;
-
-      if (hasChanged) {
-        const measurementData = existingMeasurement || {
-          id: `M-${Date.now()}-${item.id}`,
-          serviceOrderId: serviceOrder.id,
-          contractItemId: item.id,
-          date: new Date().toISOString().split('T')[0],
+        if (measuredValue > availableBalance) {
+            toast({
+                variant: 'destructive',
+                title: `Valor Inválido para ${item.name}`,
+                description: `A medição (${measuredValue}) não pode ser maior que o saldo disponível (${availableBalance}).`,
+            });
+            hasError = true;
+            break; // Stop processing further items if there's an error
+        }
+        
+        // The ID will be determined by the parent component (create new or use existing)
+        const measurementData: Measurement = {
+            id: existingMeasurement?.id || `M-${Date.now()}-${item.id}`,
+            serviceOrderId: serviceOrder.id,
+            contractItemId: item.id,
+            date: new Date().toISOString().split('T')[0],
+            measuredValue: measuredValue,
+            notes: pendingData.notes || '',
         };
-        measurementsToSave.push({
-          ...measurementData,
-          measuredValue,
-          notes: pendingData.notes,
-        });
-      }
+        
+        measurementsToSave.push(measurementData);
     }
 
     if (hasError) return;
 
     if (measurementsToSave.length > 0) {
-      onMeasurementsChange(measurementsToSave);
-      toast({
-        title: 'Medições Salvas',
-        description: `${measurementsToSave.length} medição(ões) foram salvas/atualizadas para esta OS.`,
-      });
+        onMeasurementsChange(measurementsToSave);
+        toast({
+            title: 'Medições Salvas',
+            description: `${measurementsToSave.length} medição(ões) foram salvas/atualizadas para esta OS.`,
+        });
     } else {
        toast({
         title: 'Nenhuma Alteração',
