@@ -40,6 +40,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ArrowRight, Trash2, AlertTriangle } from 'lucide-react';
 import { useData } from '@/hooks/use-data';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 const statusColors: Record<ContractStatus, string> = {
   Ativo: 'bg-green-100 text-green-800 border-green-200',
@@ -52,18 +53,6 @@ const getColumns = (
   currentUser: User | null, 
   handleDelete: (contractId: string) => void
 ): ColumnDef<Contract>[] => [
-  {
-    id: 'navigation',
-    header: () => <span className="sr-only">Navegar</span>,
-    cell: ({ row }) => (
-       <Button asChild variant="ghost" size="icon">
-          <Link href={`/contracts/${row.original.id}`}>
-            <ArrowRight className="h-4 w-4" />
-             <span className="sr-only">Ver detalhes</span>
-          </Link>
-        </Button>
-    ),
-  },
   {
     accessorKey: 'title',
     header: 'Contrato',
@@ -163,6 +152,7 @@ export function ContractsTable({ contracts, showViewAll = false, hideHeader = fa
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const { currentUser, deleteContract } = useData();
   const { toast } = useToast();
+  const router = useRouter();
 
   const handleDeleteContract = (contractId: string) => {
     deleteContract(contractId);
@@ -189,6 +179,10 @@ export function ContractsTable({ contracts, showViewAll = false, hideHeader = fa
     },
   });
 
+  const handleRowClick = (contractId: string) => {
+    router.push(`/contracts/${contractId}`);
+  }
+
   return (
     <div className="w-full">
       <Table>
@@ -210,7 +204,12 @@ export function ContractsTable({ contracts, showViewAll = false, hideHeader = fa
         <TableBody>
           {table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
+              <TableRow 
+                key={row.id} 
+                data-state={row.getIsSelected() && 'selected'}
+                className="cursor-pointer"
+                onClick={() => handleRowClick(row.original.id)}
+              >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
