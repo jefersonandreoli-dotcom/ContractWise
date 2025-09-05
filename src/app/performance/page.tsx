@@ -78,8 +78,7 @@ export default function PerformancePage() {
         return monthsOfYear.map(month => {
             let predicted = 0;
             let performed = 0;
-            const measuredContracts = new Map<string, { title: string, value: number }>();
-
+            
             visibleContracts.forEach(contract => {
                 if (!contract.startDate || !contract.endDate) return;
 
@@ -112,15 +111,7 @@ export default function PerformancePage() {
                         monthlyPerformedForContract += bulletinValue;
                     }
                 });
-
-                if (monthlyPerformedForContract > 0) {
-                    const existingContract = measuredContracts.get(contract.id);
-                    if (existingContract) {
-                        existingContract.value += monthlyPerformedForContract;
-                    } else {
-                        measuredContracts.set(contract.id, { title: contract.title, value: monthlyPerformedForContract });
-                    }
-                }
+                
                 performed += monthlyPerformedForContract;
             });
             
@@ -129,7 +120,6 @@ export default function PerformancePage() {
                 month,
                 predicted,
                 performed,
-                measuredContracts
             };
         });
     }, [visibleContracts, bulletins, measurements, selectedYear]);
@@ -137,16 +127,11 @@ export default function PerformancePage() {
      const handleExport = () => {
         const dataForSheet = performanceData.map(item => {
             const deviation = item.performed - item.predicted;
-            const contractsMeasuredString = Array.from(item.measuredContracts.values())
-                .map(c => `${c.title} (${formatCurrency(c.value)})`)
-                .join(', ');
-                
             return {
                 'Mês/Ano': `${monthNames[item.month - 1]}/${item.year}`,
                 'Previsão (R$)': item.predicted,
                 'Realizado (R$)': item.performed,
                 'Desvio (R$)': deviation,
-                'Contratos Medidos': contractsMeasuredString,
             };
         });
 
@@ -156,20 +141,20 @@ export default function PerformancePage() {
         const wsData = [
             [`Relatório de Desempenho Físico-Financeiro Consolidado - ${selectedYear}`],
             [],
-            ["Mês/Ano", "Previsão (R$)", "Realizado (R$)", "Desvio (R$)", "Contratos Medidos"],
+            ["Mês/Ano", "Previsão (R$)", "Realizado (R$)", "Desvio (R$)"],
             ...dataForSheet.map(Object.values),
             [],
-            ["TOTAIS", totalPredicted, totalPerformed, totalPerformed - totalPredicted, ""]
+            ["TOTAIS", totalPredicted, totalPerformed, totalPerformed - totalPredicted]
         ];
 
         const ws = XLSX.utils.aoa_to_sheet(wsData);
 
         // Styling
-        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 100 }];
+        ws['!cols'] = [{ wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }];
         ws['A1'].s = { font: { bold: true, sz: 16 } };
-        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
 
-        ['A3', 'B3', 'C3', 'D3', 'E3'].forEach(cell => {
+        ['A3', 'B3', 'C3', 'D3'].forEach(cell => {
              if(ws[cell]) ws[cell].s = { font: { bold: true } };
         });
         const totalRow = dataForSheet.length + 5;
@@ -302,7 +287,6 @@ export default function PerformancePage() {
                                     <TableHead className="text-right">Previsão (R$)</TableHead>
                                     <TableHead className="text-right">Realizado (R$)</TableHead>
                                     <TableHead className="text-right">Desvio (R$)</TableHead>
-                                    <TableHead>Contratos Medidos (Valor)</TableHead>
                                     <TableHead className="w-[50px]"></TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -322,9 +306,6 @@ export default function PerformancePage() {
                                             <TableCell className={`text-right font-semibold ${deviation < 0 ? 'text-red-500' : deviation > 0 ? 'text-green-600' : ''}`}>
                                                 {formatCurrency(deviation)}
                                             </TableCell>
-                                            <TableCell className="text-xs">
-                                                {Array.from(data.measuredContracts.values()).map(c => `${c.title} (${formatCurrency(c.value)})`).join(', ')}
-                                            </TableCell>
                                             <TableCell>
                                                 <Button variant="ghost" size="icon" asChild>
                                                     <Link href={`/performance/${data.year}/${data.month}`}>
@@ -342,7 +323,7 @@ export default function PerformancePage() {
                                     <TableCell className="text-right">
                                         {formatCurrency(performanceData.reduce((acc, d) => acc + (d.performed - d.predicted), 0))}
                                     </TableCell>
-                                     <TableCell colSpan={2}></TableCell>
+                                     <TableCell colSpan={1}></TableCell>
                                 </TableRow>
                             </TableBody>
                         </Table>
