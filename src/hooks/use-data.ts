@@ -204,33 +204,42 @@ export function useData() {
             .map(id => users.find(u => u.id === id)?.email)
             .filter((email): email is string => !!email);
         
-        const recipients = [contract.officialEmail, ...managerEmails];
-        const subject = `Nova Ordem de Serviço Criada: ${newOrder.title} (${newOrder.id})`;
-        const body = `
-          <p>Uma nova Ordem de Serviço foi criada para o contrato <strong>${contract.title}</strong>.</p>
-          <p><strong>OS:</strong> ${newOrder.id} - ${newOrder.title}</p>
-          <p><strong>Descrição:</strong> ${newOrder.description || 'N/A'}</p>
-          <p>Por favor, acesse o sistema para mais detalhes.</p>
-        `;
+        const recipients: string[] = [];
+        if (contract.officialEmail) {
+          recipients.push(contract.officialEmail);
+        }
+        recipients.push(...managerEmails);
+        
+        const uniqueRecipients = [...new Set(recipients)]; // Ensure unique emails
 
-        const emailPromises = recipients.map(email => 
-          sendEmail({ to: email, subject, body })
-        );
+        if (uniqueRecipients.length > 0) {
+            const subject = `Nova Ordem de Serviço Criada: ${newOrder.title} (${newOrder.id})`;
+            const body = `
+              <p>Uma nova Ordem de Serviço foi criada para o contrato <strong>${contract.title}</strong>.</p>
+              <p><strong>OS:</strong> ${newOrder.id} - ${newOrder.title}</p>
+              <p><strong>Descrição:</strong> ${newOrder.description || 'N/A'}</p>
+              <p>Por favor, acesse o sistema para mais detalhes.</p>
+            `;
 
-        try {
-          await Promise.all(emailPromises);
-          console.log(`Email notifications sent to ${recipients.join(', ')}`);
-          toast({
-            title: 'Notificações Enviadas',
-            description: `Emails de notificação enviados para ${recipients.length} destinatário(s).`,
-          });
-        } catch (error) {
-           console.error(`Failed to send one or more emails`, error);
-           toast({
-            variant: 'destructive',
-            title: 'Falha no Envio de Email',
-            description: 'Não foi possível enviar as notificações por email.',
-          });
+            const emailPromises = uniqueRecipients.map(email => 
+              sendEmail({ to: email, subject, body })
+            );
+
+            try {
+              await Promise.all(emailPromises);
+              console.log(`Email notifications sent to ${uniqueRecipients.join(', ')}`);
+              toast({
+                title: 'Notificações Enviadas',
+                description: `Emails de notificação enviados para ${uniqueRecipients.length} destinatário(s).`,
+              });
+            } catch (error) {
+               console.error(`Failed to send one or more emails`, error);
+               toast({
+                variant: 'destructive',
+                title: 'Falha no Envio de Email',
+                description: 'Não foi possível enviar as notificações por email.',
+              });
+            }
         }
       }
   };
