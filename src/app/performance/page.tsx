@@ -6,10 +6,11 @@ import { useData } from '@/hooks/use-data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart, FileDown, TrendingUp } from 'lucide-react';
+import { BarChart, FileDown, TrendingUp, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContractScheduleChart } from '@/components/contract-schedule-chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
 
 const PerformancePageLoader = () => (
     <div className="container mx-auto py-10 space-y-8">
@@ -291,7 +292,7 @@ export default function PerformancePage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5" /> Tabela de Desempenho - {selectedYear}</CardTitle>
-                         <CardDescription>Dados detalhados do desempenho financeiro mensal consolidado.</CardDescription>
+                         <CardDescription>Dados detalhados do desempenho financeiro mensal consolidado. Clique no mês para ver os detalhes.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table>
@@ -302,21 +303,34 @@ export default function PerformancePage() {
                                     <TableHead className="text-right">Realizado (R$)</TableHead>
                                     <TableHead className="text-right">Desvio (R$)</TableHead>
                                     <TableHead>Contratos Medidos (Valor)</TableHead>
+                                    <TableHead className="w-[50px]"></TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {performanceData.map(data => {
                                     const deviation = data.performed - data.predicted;
+                                    const hasData = data.performed > 0 || data.predicted > 0;
                                     return (
-                                        <TableRow key={`${data.year}-${data.month}`}>
-                                            <TableCell className="font-medium">{monthNames[data.month - 1]} de {data.year}</TableCell>
+                                        <TableRow key={`${data.year}-${data.month}`} className={!hasData ? 'text-muted-foreground' : ''}>
+                                            <TableCell className="font-medium">
+                                                <Link href={`/performance/${data.year}/${data.month}`} className="hover:underline hover:text-primary">
+                                                  {monthNames[data.month - 1]} de {data.year}
+                                                </Link>
+                                            </TableCell>
                                             <TableCell className="text-right">{formatCurrency(data.predicted)}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(data.performed)}</TableCell>
                                             <TableCell className={`text-right font-semibold ${deviation < 0 ? 'text-red-500' : deviation > 0 ? 'text-green-600' : ''}`}>
                                                 {formatCurrency(deviation)}
                                             </TableCell>
-                                            <TableCell className="text-xs text-muted-foreground">
+                                            <TableCell className="text-xs">
                                                 {Array.from(data.measuredContracts.values()).map(c => `${c.title} (${formatCurrency(c.value)})`).join(', ')}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Button variant="ghost" size="icon" asChild>
+                                                    <Link href={`/performance/${data.year}/${data.month}`}>
+                                                        <ArrowRight className="h-4 w-4"/>
+                                                    </Link>
+                                                </Button>
                                             </TableCell>
                                         </TableRow>
                                     );
@@ -328,7 +342,7 @@ export default function PerformancePage() {
                                     <TableCell className="text-right">
                                         {formatCurrency(performanceData.reduce((acc, d) => acc + (d.performed - d.predicted), 0))}
                                     </TableCell>
-                                     <TableCell></TableCell>
+                                     <TableCell colSpan={2}></TableCell>
                                 </TableRow>
                             </TableBody>
                         </Table>
