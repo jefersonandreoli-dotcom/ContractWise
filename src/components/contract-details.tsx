@@ -992,7 +992,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
                                className="text-right"
                                placeholder="0.00"
                                disabled={!isAdmin}
-                               value={pendingSchedule[key] ?? ''}
+                               value={pendingSchedule[key] || ''}
                                onChange={(e) => handleScheduleChange(year, month, e.target.value)}
                              />
                            </TableCell>
@@ -1355,6 +1355,7 @@ export default function ContractDetails({ contract: initialContract }: ContractD
     </Card>
   );
 }
+
 
 
 
